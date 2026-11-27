@@ -136,11 +136,20 @@ class KhsSummary {
 
   String get ipsFormatted => ips.toStringAsFixed(2);
 
+  String get predikat {
+    if (daftarNilai.isEmpty || totalSks == 0) return '-';
+    final v = ips;
+    if (v >= 3.50) return 'Sangat Memuaskan';
+    if (v >= 3.00) return 'Memuaskan';
+    if (v >= 2.50) return 'Cukup';
+    return '-';
+  }
+
   String get thnAkademik =>
-      daftarNilai.isNotEmpty ? daftarNilai.first.thnAkademik : '2023/2024';
+      daftarNilai.isNotEmpty ? daftarNilai.first.thnAkademik : '-';
 
   String get semester =>
-      daftarNilai.isNotEmpty ? daftarNilai.first.semester : '1';
+      daftarNilai.isNotEmpty ? daftarNilai.first.semester : '-';
 
   List<String> get availableSemesters {
     final semesters = daftarNilai

@@ -68,25 +68,10 @@ class _DhsScreenState extends State<DhsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: const Color(0xFFF1F3F5),
       appBar: AppBar(
         title: const Text('Daftar Hasil Studi (DHS)'),
         actions: [
-          IconButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('Menyiapkan cetak transkrip resmi PDF...'),
-                    duration: Duration(milliseconds: 1400),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-            },
-            icon: const Icon(Icons.print_rounded),
-            tooltip: 'Cetak Transkrip',
-          ),
           IconButton(
             onPressed: _loadDhs,
             icon: const Icon(Icons.refresh_rounded),
@@ -154,43 +139,6 @@ class _DhsScreenState extends State<DhsScreen> {
         children: [
           // Lembar Dokumen Transkrip Resmi
           _buildTranscriptDocument(studentName, studentNpm, summary),
-          const SizedBox(height: 20),
-
-          // Tombol Aksi Cetak & Unduh
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Transkrip DHS (PDF) berhasil diunduh.',
-                          ),
-                          duration: Duration(milliseconds: 1400),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                  },
-                  icon: const Icon(
-                    Icons.download_rounded,
-                    color: AppColors.navyDark,
-                  ),
-                  label: const Text('Unduh Transkrip PDF'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.gold,
-                    foregroundColor: AppColors.navyDark,
-                    minimumSize: const Size.fromHeight(50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -199,19 +147,19 @@ class _DhsScreenState extends State<DhsScreen> {
   Widget _buildTranscriptDocument(String name, String npm, KhsSummary summary) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: const Color(0xFFFFFDF8),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: const Color(0xFFD7DCE3)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(4),
         child: Stack(
           children: [
             // Security Watermark: Logo Boash dengan opacity 7% di tengah transkrip
@@ -264,7 +212,7 @@ class _DhsScreenState extends State<DhsScreen> {
                   const SizedBox(height: 4),
                   const Center(
                     child: Text(
-                      'Nomor Dokumen: 2024/TR-DHS/014/VIII',
+                      'Nomor Dokumen: -',
                       style: TextStyle(fontSize: 10, color: AppColors.muted),
                     ),
                   ),
@@ -280,7 +228,9 @@ class _DhsScreenState extends State<DhsScreen> {
 
                   // 4. Rekapitulasi Prestasi Akademik (SKS, Mutu, IPK)
                   _buildSummaryBox(summary),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 14),
+                  _buildGradingScale(),
+                  const SizedBox(height: 24),
 
                   // 5. Tanda Tangan & Legalisasi Digital
                   _buildSignaturesSection(),
@@ -643,7 +593,7 @@ class _DhsScreenState extends State<DhsScreen> {
             height: 32,
             color: AppColors.gold.withValues(alpha: 0.4),
           ),
-          _buildSummaryMetric('Predikat', 'Sangat Memuaskan'),
+          _buildSummaryMetric('Predikat', summary.predikat),
         ],
       ),
     );
@@ -674,6 +624,45 @@ class _DhsScreenState extends State<DhsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildGradingScale() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: const [
+          Text(
+            'Skala Penilaian',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          SizedBox(height: 6),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
+              _GradeScaleItem('A', '4.0'),
+              _GradeScaleItem('A-', '3.7'),
+              _GradeScaleItem('B+', '3.3'),
+              _GradeScaleItem('B', '3.0'),
+              _GradeScaleItem('C+', '2.3'),
+              _GradeScaleItem('C', '2.0'),
+              _GradeScaleItem('D', '1.0'),
+              _GradeScaleItem('E', '0.0'),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -711,10 +700,7 @@ class _DhsScreenState extends State<DhsScreen> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: const [
-            Text(
-              'Bogor, 23 Oktober 2024',
-              style: TextStyle(fontSize: 10, color: AppColors.ink),
-            ),
+            Text('-', style: TextStyle(fontSize: 10, color: AppColors.ink)),
             SizedBox(height: 2),
             Text(
               'a.n. Dekan Fakultas,',
@@ -735,12 +721,27 @@ class _DhsScreenState extends State<DhsScreen> {
             ),
             SizedBox(height: 2),
             Text(
-              'NIP. 19780512 200312 1 002',
+              'NIP. -',
               style: TextStyle(fontSize: 9.5, color: AppColors.muted),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _GradeScaleItem extends StatelessWidget {
+  final String grade;
+  final String point;
+
+  const _GradeScaleItem(this.grade, this.point);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '$grade = $point',
+      style: const TextStyle(fontSize: 9.5, color: AppColors.muted),
     );
   }
 }
