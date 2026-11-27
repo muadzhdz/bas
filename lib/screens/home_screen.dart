@@ -53,7 +53,8 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _mahasiswa = cached);
     }
 
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
+    if (npm.isEmpty) return;
     try {
       final fresh = await _mahasiswaApi.fetchMahasiswaByNpm(npm);
       if (fresh != null) {
@@ -116,14 +117,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _studentIdentityCard() {
-    final displayName = widget.user?.nama.isNotEmpty == true
+    final displayName = widget.user?.nama.trim().isNotEmpty == true
         ? widget.user!.nama
-        : (_mahasiswa?.nama.isNotEmpty == true
-              ? _mahasiswa!.nama
-              : "Sofi Putri Rahayu");
+        : (_mahasiswa?.nama.trim().isNotEmpty == true ? _mahasiswa!.nama : '-');
     final displayNpm = widget.user != null
         ? 'NPM ${widget.user!.userid}'
-        : (_mahasiswa != null ? 'NPM ${_mahasiswa!.npm}' : 'NPM 12523030');
+        : (_mahasiswa?.npm.trim().isNotEmpty == true
+              ? 'NPM ${_mahasiswa!.npm}'
+              : 'NPM -');
     final prodiName =
         _mahasiswa?.namaProdi.toUpperCase() ?? 'TEKNOLOGI REKAYASA MULTIMEDIA';
     final isFemale = _mahasiswa?.isPerempuan ?? true;

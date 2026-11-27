@@ -25,9 +25,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   void _loadPayments() {
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
     setState(() {
-      _paymentsFuture = _financeApi.fetchPaymentsByNpm(npm);
+      _paymentsFuture = npm.isEmpty
+          ? Future<List<FinanceModel>>.value([])
+          : _financeApi.fetchPaymentsByNpm(npm);
     });
   }
 
@@ -166,12 +168,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   Widget _summaryCard(int totalAmount, int count) {
-    final displayName = widget.user?.nama.isNotEmpty == true
+    final displayName = widget.user?.nama.trim().isNotEmpty == true
         ? widget.user!.nama
-        : "Sofi Putri Rahayu";
-    final displayNpm = widget.user != null
+        : '-';
+    final displayNpm = widget.user?.userid.toString().trim().isNotEmpty == true
         ? 'NPM ${widget.user!.userid}'
-        : 'NPM 12523030';
+        : 'NPM -';
 
     return Container(
       padding: const EdgeInsets.all(20),

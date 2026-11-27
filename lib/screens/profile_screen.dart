@@ -38,7 +38,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
     }
 
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
+    if (npm.isEmpty) {
+      if (mounted && _mahasiswa == null) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Sesi pengguna tidak ditemukan. Silakan login ulang.';
+        });
+      }
+      return;
+    }
     try {
       final fresh = await _mahasiswaApi.fetchMahasiswaByNpm(npm);
       if (mounted) {
@@ -148,14 +157,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _identityCard() {
-    final displayName = widget.user?.nama.isNotEmpty == true
+    final displayName = widget.user?.nama.trim().isNotEmpty == true
         ? widget.user!.nama
-        : (_mahasiswa?.nama.isNotEmpty == true
-              ? _mahasiswa!.nama
-              : 'Sofi Putri Rahayu');
+        : (_mahasiswa?.nama.trim().isNotEmpty == true ? _mahasiswa!.nama : '-');
     final displayNpm = widget.user != null
         ? 'NPM ${widget.user!.userid}'
-        : (_mahasiswa != null ? 'NPM ${_mahasiswa!.npm}' : 'NPM 12523030');
+        : (_mahasiswa?.npm.trim().isNotEmpty == true
+              ? 'NPM ${_mahasiswa!.npm}'
+              : 'NPM -');
     final prodi = _mahasiswa?.namaProdi ?? 'Teknologi Rekayasa Multimedia';
     final jenjang = _mahasiswa?.jenjangFormatted ?? 'D4 / Sarjana Terapan';
     final isFemale = _mahasiswa?.isPerempuan ?? true;
@@ -293,7 +302,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _ktmButton(BuildContext context) {
     final displayNpm = widget.user != null
         ? widget.user!.userid.toString()
-        : (_mahasiswa?.npm ?? '12523030');
+        : (_mahasiswa?.npm.trim().isNotEmpty == true ? _mahasiswa!.npm : '-');
 
     return FilledButton.icon(
       onPressed: () {
@@ -380,9 +389,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final statusNikah = _mahasiswa?.perkawinan.isNotEmpty == true
         ? _mahasiswa!.perkawinan
         : 'Belum Menikah';
+    final npmForEmail = _mahasiswa?.npm.trim().isNotEmpty == true
+        ? _mahasiswa!.npm
+        : (widget.user?.userid.toString().trim() ?? '');
     final email = _mahasiswa?.email.isNotEmpty == true
         ? _mahasiswa!.email
-        : '${_mahasiswa?.npm ?? widget.user?.userid ?? "12523030"}@boash.ac.id';
+        : (npmForEmail.isNotEmpty ? '$npmForEmail@boash.ac.id' : '-');
     final hp = _mahasiswa?.handphone.isNotEmpty == true
         ? _mahasiswa!.handphone
         : '-';

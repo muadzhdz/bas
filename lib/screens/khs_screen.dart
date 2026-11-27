@@ -44,7 +44,15 @@ class _KhsScreenState extends State<KhsScreen> {
       _errorMessage = null;
     });
 
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
+    if (npm.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _summary = KhsSummary(const []);
+        _isLoading = false;
+      });
+      return;
+    }
     try {
       final summary = await _nilaiApi.fetchKhsSummary(npm);
       if (!mounted) return;
@@ -344,10 +352,10 @@ class _KhsScreenState extends State<KhsScreen> {
     }
 
     final filteredSummary = fullSummary.filterBySemester(_selectedSemester);
-    final studentName = widget.user?.nama.isNotEmpty == true
+    final studentName = widget.user?.nama.trim().isNotEmpty == true
         ? widget.user!.nama
-        : 'Sofi Arianti';
-    final studentNpm = widget.user?.userid.toString() ?? '12523030';
+        : '-';
+    final studentNpm = widget.user?.userid.toString().trim() ?? '-';
 
     return RefreshIndicator(
       onRefresh: _loadNilai,

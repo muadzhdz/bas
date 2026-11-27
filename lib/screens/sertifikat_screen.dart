@@ -25,9 +25,11 @@ class _SertifikatScreenState extends State<SertifikatScreen> {
   }
 
   void _loadSertifikat() {
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
     setState(() {
-      _sertifikatFuture = _sertifikatApi.fetchSertifikatByNpm(npm);
+      _sertifikatFuture = npm.isEmpty
+          ? Future<List<SertifikatModel>>.value([])
+          : _sertifikatApi.fetchSertifikatByNpm(npm);
     });
   }
 
@@ -295,7 +297,7 @@ class _SertifikatScreenState extends State<SertifikatScreen> {
                             final currentEpoch =
                                 DateTime.now().millisecondsSinceEpoch ~/ 1000;
                             final npm =
-                                widget.user?.userid.toString() ?? '12523030';
+                                widget.user?.userid.toString().trim() ?? '';
 
                             final newModel = SertifikatModel(
                               id: '',

@@ -25,9 +25,11 @@ class _BimbinganScreenState extends State<BimbinganScreen> {
   }
 
   void _loadBimbingan() {
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
     setState(() {
-      _bimbinganFuture = _bimbinganApi.fetchBimbinganByNpm(npm);
+      _bimbinganFuture = npm.isEmpty
+          ? Future<BimbinganModel?>.value(null)
+          : _bimbinganApi.fetchBimbinganByNpm(npm);
     });
   }
 

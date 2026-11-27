@@ -32,7 +32,15 @@ class _DhsScreenState extends State<DhsScreen> {
       _errorMessage = null;
     });
 
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
+    if (npm.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _summary = KhsSummary(const []);
+        _isLoading = false;
+      });
+      return;
+    }
     try {
       final summary = await _nilaiApi.fetchKhsSummary(npm);
       if (!mounted) return;
@@ -127,10 +135,10 @@ class _DhsScreenState extends State<DhsScreen> {
       return const Center(child: Text('Data transkrip nilai belum tersedia.'));
     }
 
-    final studentName = widget.user?.nama.isNotEmpty == true
+    final studentName = widget.user?.nama.trim().isNotEmpty == true
         ? widget.user!.nama
-        : 'Sofi Arianti';
-    final studentNpm = widget.user?.userid.toString() ?? '12523030';
+        : '-';
+    final studentNpm = widget.user?.userid.toString().trim() ?? '-';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
