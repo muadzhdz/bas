@@ -125,8 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : (_mahasiswa?.npm.trim().isNotEmpty == true
               ? 'NPM ${_mahasiswa!.npm}'
               : 'NPM -');
-    final prodiName =
-        _mahasiswa?.namaProdi.toUpperCase() ?? 'TEKNOLOGI REKAYASA MULTIMEDIA';
+    final prodiName = _mahasiswa?.namaProdi.toUpperCase() ?? '-';
     final isFemale = _mahasiswa?.isPerempuan ?? true;
 
     return Container(

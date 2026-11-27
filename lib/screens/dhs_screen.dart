@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api/nilai_api.dart';
+import '../models/mahasiswa_model.dart';
 import '../models/nilai_model.dart';
 import '../models/user_model.dart';
+import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 
 class DhsScreen extends StatefulWidget {
@@ -19,6 +21,7 @@ class _DhsScreenState extends State<DhsScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   KhsSummary? _summary;
+  MahasiswaModel? _mahasiswa;
 
   @override
   void initState() {
@@ -31,6 +34,11 @@ class _DhsScreenState extends State<DhsScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
+
+    final cachedMhs = await SessionService.getMahasiswa();
+    if (mounted && cachedMhs != null) {
+      setState(() => _mahasiswa = cachedMhs);
+    }
 
     final npm = widget.user?.userid.toString().trim() ?? '';
     if (npm.isEmpty) {
@@ -346,7 +354,7 @@ class _DhsScreenState extends State<DhsScreen> {
               Expanded(
                 child: _buildInfoItem(
                   'Program Studi',
-                  'Teknologi Rekayasa Multimedia',
+                  _mahasiswa?.namaProdi ?? '-',
                 ),
               ),
             ],
@@ -358,7 +366,7 @@ class _DhsScreenState extends State<DhsScreen> {
               Expanded(
                 child: _buildInfoItem(
                   'Jenjang Pendidikan',
-                  'Sarjana Terapan (S1 / D4)',
+                  _mahasiswa?.jenjangFormatted ?? '-',
                 ),
               ),
             ],
@@ -367,12 +375,15 @@ class _DhsScreenState extends State<DhsScreen> {
           Row(
             children: [
               Expanded(
-                child: _buildInfoItem('Tahun Masuk / Angkatan', '2023 / 2024'),
+                child: _buildInfoItem(
+                  'Tahun Masuk / Angkatan',
+                  _mahasiswa?.tahunMasuk ?? '-',
+                ),
               ),
               Expanded(
                 child: _buildInfoItem(
                   'Status Registrasi',
-                  'Aktif (Terdaftar PDDikti)',
+                  _mahasiswa?.statusMahasiswaLabel ?? '-',
                 ),
               ),
             ],
@@ -715,7 +726,7 @@ class _DhsScreenState extends State<DhsScreen> {
             ),
             SizedBox(height: 40),
             Text(
-              'Dr. Ir. H. Boash Sujana, M.Kom.',
+              '-',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,

@@ -52,30 +52,8 @@ class NilaiModel {
     return 3;
   }
 
-  String get namaMatkul {
-    switch (kdMatkul.toUpperCase()) {
-      case 'GC327':
-        return 'Pemrograman Perangkat Bergerak';
-      case 'GC302':
-        return 'Sistem Basis Data Terdistribusi';
-      case 'GC311':
-        return 'Animasi & Pemodelan 3D';
-      case 'GC319':
-        return 'Rekayasa Multimedia Terapan';
-      case 'GC330':
-        return 'Pemrograman Berorientasi Objek';
-      case 'GC333':
-        return 'Jaringan Komputer & Cloud';
-      case 'GC334':
-        return 'Desain Pengalaman Pengguna (UI/UX)';
-      case 'GC335':
-        return 'Pemrograman Web Lanjut';
-      case 'GC336':
-        return 'Etika Profesi & Komunikasi';
-      default:
-        return 'Mata Kuliah $kdMatkul';
-    }
-  }
+  // Nama matkul tidak tersedia dari API nilai; tampilkan kode apa adanya.
+  String get namaMatkul => kdMatkul;
 
   static double _parseDouble(dynamic value) {
     if (value == null) return 0.0;

@@ -165,9 +165,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : (_mahasiswa?.npm.trim().isNotEmpty == true
               ? 'NPM ${_mahasiswa!.npm}'
               : 'NPM -');
-    final prodi = _mahasiswa?.namaProdi ?? 'Teknologi Rekayasa Multimedia';
-    final jenjang = _mahasiswa?.jenjangFormatted ?? 'D4 / Sarjana Terapan';
-    final isFemale = _mahasiswa?.isPerempuan ?? true;
+    final prodi = _mahasiswa?.namaProdi ?? '-';
+    final jenjang = _mahasiswa?.jenjangFormatted ?? '-';
+    final isFemale = _mahasiswa?.isPerempuan ?? false;
     final isAktif = _mahasiswa?.isAktif ?? (widget.user?.isStatusAktif ?? true);
 
     return Container(
@@ -332,22 +332,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   List<_DetailRowData> _academicRows() {
-    final prodi = _mahasiswa?.namaProdi ?? 'Teknologi Rekayasa Multimedia';
-    final jenjang = _mahasiswa?.jenjangFormatted ?? 'D4 / Sarjana Terapan';
-    final kelas = _mahasiswa?.kdKelas.isNotEmpty == true
+    final prodi = _mahasiswa?.namaProdi ?? '-';
+    final jenjang = _mahasiswa?.jenjangFormatted ?? '-';
+    final kelas = _mahasiswa?.kdKelas.trim().isNotEmpty == true
         ? 'Kelas ${_mahasiswa!.kdKelas}'
-        : 'Kelas A';
-    final angkatan = _mahasiswa?.tahunMasuk ?? '2023/2024';
-    final statusAkademik = _mahasiswa?.statusMahasiswaLabel ?? 'Aktif';
-    final statusKrs = (widget.user?.isKrsAktif ?? true)
-        ? 'Diizinkan (Aktif)'
-        : 'Dibatasi (0)';
-    final statusAbsen = (widget.user?.isAbsenAktif ?? true)
-        ? 'Diizinkan (Aktif)'
-        : 'Dibatasi (0)';
-    final statusUjian = (widget.user?.isUjianAktif ?? true)
-        ? 'Diizinkan (Aktif)'
-        : 'Dibatasi (0)';
+        : '-';
+    final angkatan = _mahasiswa?.tahunMasuk.trim().isNotEmpty == true
+        ? _mahasiswa!.tahunMasuk
+        : '-';
+    final statusAkademik = _mahasiswa != null
+        ? _mahasiswa!.statusMahasiswaLabel
+        : '-';
+    final statusKrs = widget.user == null
+        ? '-'
+        : (widget.user!.isKrsAktif ? 'Diizinkan (Aktif)' : 'Dibatasi (0)');
+    final statusAbsen = widget.user == null
+        ? '-'
+        : (widget.user!.isAbsenAktif ? 'Diizinkan (Aktif)' : 'Dibatasi (0)');
+    final statusUjian = widget.user == null
+        ? '-'
+        : (widget.user!.isUjianAktif ? 'Diizinkan (Aktif)' : 'Dibatasi (0)');
 
     return [
       _DetailRowData(Icons.account_balance_outlined, 'Program Studi', prodi),
@@ -378,17 +382,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   List<_DetailRowData> _personalRows() {
-    final gender = _mahasiswa?.jenisKelaminFormatted ?? 'Perempuan';
+    final gender = _mahasiswa?.jenisKelaminFormatted ?? '-';
     final ttl = _mahasiswa?.ttlFormatted ?? '-';
     final agama = _mahasiswa?.agama.isNotEmpty == true
         ? _mahasiswa!.agama
-        : 'Islam';
+        : '-';
     final warganegara = _mahasiswa?.wargaNegara.isNotEmpty == true
         ? _mahasiswa!.wargaNegara
-        : 'Indonesia';
+        : '-';
     final statusNikah = _mahasiswa?.perkawinan.isNotEmpty == true
         ? _mahasiswa!.perkawinan
-        : 'Belum Menikah';
+        : '-';
     final npmForEmail = _mahasiswa?.npm.trim().isNotEmpty == true
         ? _mahasiswa!.npm
         : (widget.user?.userid.toString().trim() ?? '');
