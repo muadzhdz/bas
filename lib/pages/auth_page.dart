@@ -214,7 +214,7 @@ class _AuthPageState extends State<AuthPage> {
                 color: AppColors.navy,
                 size: 20,
               ),
-              hintText: 'Masukkan NPM (contoh: 12523030)',
+              hintText: 'Masukkan NPM',
               hintStyle: const TextStyle(fontSize: 13, color: AppColors.muted),
               filled: true,
               fillColor: AppColors.white,

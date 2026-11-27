@@ -6,6 +6,7 @@ import '../models/user_model.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gender_avatar.dart';
+import '../widgets/sweet_alert.dart';
 import 'bimbingan_screen.dart';
 import 'dhs_screen.dart';
 import 'finance_screen.dart';
@@ -204,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (label == 'KRS') {
       isEnabled = widget.user?.isKrsAktif ?? true;
       if (!isEnabled) {
-        disabledReason = 'Menu KRS sedang dinonaktifkan (bperwalian = 0)';
+        disabledReason = 'Silakan hubungi Bagian Keuangan.';
       }
     } else if (label == 'Presensi') {
       isEnabled = widget.user?.isAbsenAktif ?? true;
@@ -218,18 +219,29 @@ class _HomeScreenState extends State<HomeScreen> {
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {
+        onTap: () async {
           if (!isEnabled) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(disabledReason ?? 'Menu sedang dinonaktifkan'),
-                  duration: const Duration(milliseconds: 1600),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: AppColors.danger,
-                ),
+            if (label == 'KRS') {
+              await SweetAlert.error(
+                context: context,
+                title: 'Akses KRS Belum Aktif',
+                message: disabledReason ?? 'Silakan hubungi Bagian Keuangan.',
+                buttonText: 'Mengerti',
               );
+            } else {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      disabledReason ?? 'Menu sedang dinonaktifkan',
+                    ),
+                    duration: const Duration(milliseconds: 1600),
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: AppColors.danger,
+                  ),
+                );
+            }
           } else if (label == 'KRS') {
             Navigator.push(
               context,
@@ -290,44 +302,64 @@ class _HomeScreenState extends State<HomeScreen> {
               color: isEnabled ? AppColors.border : const Color(0xFFE2E8F0),
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Stack(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: isEnabled
-                      ? AppColors.goldSoft
-                      : const Color(0xFFE2E8F0),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  color: isEnabled ? AppColors.navy : const Color(0xFF94A3B8),
-                  size: 22,
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: isEnabled
+                            ? AppColors.goldSoft
+                            : const Color(0xFFE2E8F0),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        color: isEnabled
+                            ? AppColors.navy
+                            : const Color(0xFF94A3B8),
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: isEnabled
+                            ? AppColors.ink
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                    if (!isEnabled && label != 'KRS') ...[
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Nonaktif (0)',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isEnabled ? AppColors.ink : const Color(0xFF94A3B8),
-                ),
-              ),
-              if (!isEnabled) ...[
-                const SizedBox(height: 2),
-                const Text(
-                  'Nonaktif (0)',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
+              if (!isEnabled && label == 'KRS')
+                const Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Icon(
+                    Icons.error_rounded,
+                    size: 16,
                     color: AppColors.danger,
                   ),
                 ),
-              ],
             ],
           ),
         ),

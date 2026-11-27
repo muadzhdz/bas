@@ -6,7 +6,6 @@ import '../models/user_model.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gender_avatar.dart';
-import '../widgets/sweet_alert.dart';
 
 class ProfileScreen extends StatefulWidget {
   final VoidCallback onLogout;
@@ -70,7 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.offWhite,
       body: RefreshIndicator(
         color: AppColors.navy,
         onRefresh: _loadProfile,
@@ -79,82 +78,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
           children: [
             if (_errorMessage != null && _mahasiswa == null) ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEE2E2),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFFCA5A5)),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      _errorMessage!,
-                      style: const TextStyle(
-                        color: AppColors.danger,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      onPressed: _loadProfile,
-                      icon: const Icon(Icons.refresh_rounded, size: 16),
-                      label: const Text('Coba Lagi'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.danger,
-                        foregroundColor: AppColors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              _errorCard(),
               const SizedBox(height: 16),
             ],
             if (_isLoading && _mahasiswa == null)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(
                   child: CircularProgressIndicator(color: AppColors.navy),
                 ),
               )
             else ...[
               _identityCard(),
-              const SizedBox(height: 16),
-              _downloadKtmButton(context),
-              const SizedBox(height: 16),
-              _academicDetailsCard(),
-              const SizedBox(height: 16),
-              _personalDetailsCard(),
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final confirmed = await SweetAlert.confirm(
-                    context: context,
-                    title: 'Konfirmasi Keluar',
-                    message: 'Apakah Anda yakin ingin keluar dari Portal Akademik Boash?',
-                    confirmText: 'Ya, Keluar',
-                    cancelText: 'Batal',
-                  );
-                  if (confirmed == true) {
-                    widget.onLogout();
-                  }
-                },
-                icon: const Icon(Icons.logout_rounded),
-                label: const Text('Keluar'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  foregroundColor: AppColors.danger,
-                  side: const BorderSide(color: AppColors.danger),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+              const SizedBox(height: 12),
+              _ktmButton(context),
+              const SizedBox(height: 20),
+              _CollapsibleSection(
+                icon: Icons.school_outlined,
+                title: 'Informasi Akademik',
+                children: _academicRows(),
               ),
+              const SizedBox(height: 12),
+              _CollapsibleSection(
+                icon: Icons.person_outline_rounded,
+                title: 'Data Pribadi & Kontak',
+                children: _personalRows(),
+              ),
+              const SizedBox(height: 24),
+              _logoutButton(context),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _errorCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEE2E2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFCA5A5)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            _errorMessage!,
+            style: const TextStyle(
+              color: AppColors.danger,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton.icon(
+            onPressed: _loadProfile,
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Coba Lagi'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: AppColors.white,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -302,7 +290,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _downloadKtmButton(BuildContext context) {
+  Widget _ktmButton(BuildContext context) {
     final displayNpm = widget.user != null
         ? widget.user!.userid.toString()
         : (_mahasiswa?.npm ?? '12523030');
@@ -323,20 +311,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           );
       },
       icon: const Icon(Icons.download_rounded, size: 20),
-      label: const Text(
-        'Download KTM Digital',
-        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-      ),
+      label: const Text('Download KTM Digital'),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.gold,
         foregroundColor: AppColors.navyDark,
         minimumSize: const Size.fromHeight(50),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
       ),
     );
   }
 
-  Widget _academicDetailsCard() {
+  List<_DetailRowData> _academicRows() {
     final prodi = _mahasiswa?.namaProdi ?? 'Teknologi Rekayasa Multimedia';
     final jenjang = _mahasiswa?.jenjangFormatted ?? 'D4 / Sarjana Terapan';
     final kelas = _mahasiswa?.kdKelas.isNotEmpty == true
@@ -354,77 +340,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? 'Diizinkan (Aktif)'
         : 'Dibatasi (0)';
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+    return [
+      _DetailRowData(Icons.account_balance_outlined, 'Program Studi', prodi),
+      _DetailRowData(Icons.history_edu_outlined, 'Jenjang Pendidikan', jenjang),
+      _DetailRowData(Icons.meeting_room_outlined, 'Kelas', kelas),
+      _DetailRowData(
+        Icons.calendar_today_outlined,
+        'Tahun Masuk / Angkatan',
+        angkatan,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: const [
-              Icon(Icons.school_outlined, size: 20, color: AppColors.navy),
-              SizedBox(width: 8),
-              Text(
-                'Informasi Akademik',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _DetailRow(
-            icon: Icons.account_balance_outlined,
-            label: 'Program Studi',
-            value: prodi,
-          ),
-          _DetailRow(
-            icon: Icons.history_edu_outlined,
-            label: 'Jenjang Pendidikan',
-            value: jenjang,
-          ),
-          _DetailRow(
-            icon: Icons.meeting_room_outlined,
-            label: 'Kelas',
-            value: kelas,
-          ),
-          _DetailRow(
-            icon: Icons.calendar_today_outlined,
-            label: 'Tahun Masuk / Angkatan',
-            value: angkatan,
-          ),
-          _DetailRow(
-            icon: Icons.verified_user_outlined,
-            label: 'Status Mahasiswa',
-            value: statusAkademik,
-          ),
-          _DetailRow(
-            icon: Icons.assignment_outlined,
-            label: 'Hak Akses KRS',
-            value: statusKrs,
-          ),
-          _DetailRow(
-            icon: Icons.how_to_reg_outlined,
-            label: 'Hak Akses Presensi',
-            value: statusAbsen,
-          ),
-          _DetailRow(
-            icon: Icons.description_outlined,
-            label: 'Hak Akses Ujian',
-            value: statusUjian,
-          ),
-        ],
+      _DetailRowData(
+        Icons.verified_user_outlined,
+        'Status Mahasiswa',
+        statusAkademik,
       ),
-    );
+      _DetailRowData(Icons.assignment_outlined, 'Hak Akses KRS', statusKrs),
+      _DetailRowData(
+        Icons.how_to_reg_outlined,
+        'Hak Akses Presensi',
+        statusAbsen,
+      ),
+      _DetailRowData(
+        Icons.description_outlined,
+        'Hak Akses Ujian',
+        statusUjian,
+      ),
+    ];
   }
 
-  Widget _personalDetailsCard() {
+  List<_DetailRowData> _personalRows() {
     final gender = _mahasiswa?.jenisKelaminFormatted ?? 'Perempuan';
     final ttl = _mahasiswa?.ttlFormatted ?? '-';
     final agama = _mahasiswa?.agama.isNotEmpty == true
@@ -450,80 +394,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? _mahasiswa!.asalSekolah
         : '-';
 
+    return [
+      _DetailRowData(Icons.wc_outlined, 'Jenis Kelamin', gender),
+      _DetailRowData(Icons.cake_outlined, 'Tempat, Tgl Lahir', ttl),
+      _DetailRowData(Icons.mosque_outlined, 'Agama', agama),
+      _DetailRowData(Icons.flag_outlined, 'Kewarganegaraan', warganegara),
+      _DetailRowData(
+        Icons.favorite_border_rounded,
+        'Status Pernikahan',
+        statusNikah,
+      ),
+      _DetailRowData(Icons.email_outlined, 'Email Kampus', email),
+      _DetailRowData(Icons.phone_android_outlined, 'No. Handphone / WA', hp),
+      _DetailRowData(Icons.phone_outlined, 'Telepon Rumah', telp),
+      _DetailRowData(Icons.home_outlined, 'Alamat Domisili', alamat),
+      _DetailRowData(Icons.account_balance_outlined, 'Asal Sekolah', sekolah),
+    ];
+  }
+
+  Widget _logoutButton(BuildContext context) {
+    return TextButton.icon(
+      onPressed: widget.onLogout,
+      icon: const Icon(Icons.logout_rounded, size: 18),
+      label: const Text('Keluar dari Akun'),
+      style: TextButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        foregroundColor: AppColors.danger,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
+    );
+  }
+}
+
+class _CollapsibleSection extends StatefulWidget {
+  final IconData icon;
+  final String title;
+  final List<_DetailRowData> children;
+
+  const _CollapsibleSection({
+    required this.icon,
+    required this.title,
+    required this.children,
+  });
+
+  @override
+  State<_CollapsibleSection> createState() => _CollapsibleSectionState();
+}
+
+class _CollapsibleSectionState extends State<_CollapsibleSection> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: const [
-              Icon(
-                Icons.person_outline_rounded,
-                size: 20,
-                color: AppColors.navy,
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(widget.icon, size: 20, color: AppColors.navy),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(width: 8),
-              Text(
-                'Data Pribadi & Kontak',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
+            ),
+          ),
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Column(
+                children: [
+                  const Divider(height: 1, color: AppColors.border),
+                  const SizedBox(height: 4),
+                  for (final row in widget.children) _DetailRow(data: row),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _DetailRow(
-            icon: Icons.wc_outlined,
-            label: 'Jenis Kelamin',
-            value: gender,
-          ),
-          _DetailRow(
-            icon: Icons.cake_outlined,
-            label: 'Tempat, Tgl Lahir',
-            value: ttl,
-          ),
-          _DetailRow(icon: Icons.mosque_outlined, label: 'Agama', value: agama),
-          _DetailRow(
-            icon: Icons.flag_outlined,
-            label: 'Kewarganegaraan',
-            value: warganegara,
-          ),
-          _DetailRow(
-            icon: Icons.favorite_border_rounded,
-            label: 'Status Pernikahan',
-            value: statusNikah,
-          ),
-          _DetailRow(
-            icon: Icons.email_outlined,
-            label: 'Email Kampus',
-            value: email,
-          ),
-          _DetailRow(
-            icon: Icons.phone_android_outlined,
-            label: 'No. Handphone / WA',
-            value: hp,
-          ),
-          _DetailRow(
-            icon: Icons.phone_outlined,
-            label: 'Telepon Rumah',
-            value: telp,
-          ),
-          _DetailRow(
-            icon: Icons.home_outlined,
-            label: 'Alamat Domisili',
-            value: alamat,
-          ),
-          _DetailRow(
-            icon: Icons.account_balance_outlined,
-            label: 'Asal Sekolah',
-            value: sekolah,
+            ),
+            crossFadeState: _expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 180),
           ),
         ],
       ),
@@ -531,43 +509,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-class _DetailRow extends StatelessWidget {
+class _DetailRowData {
   final IconData icon;
   final String label;
   final String value;
 
-  const _DetailRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  const _DetailRowData(this.icon, this.label, this.value);
+}
+
+class _DetailRow extends StatelessWidget {
+  final _DetailRowData data;
+
+  const _DetailRow({required this.data});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.navy),
+          Icon(data.icon, size: 17, color: AppColors.muted),
           const SizedBox(width: 10),
           Expanded(
             flex: 4,
             child: Text(
-              label,
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              data.label,
+              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             flex: 6,
             child: Text(
-              value,
+              data.value,
               textAlign: TextAlign.end,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.ink,
+                height: 1.3,
               ),
             ),
           ),

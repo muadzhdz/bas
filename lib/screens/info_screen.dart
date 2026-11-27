@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/info_api.dart';
 import '../models/info_model.dart';
+import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 
 class InfoScreen extends StatefulWidget {
@@ -23,8 +24,17 @@ class _InfoScreenState extends State<InfoScreen> {
 
   void _loadInfo() {
     setState(() {
-      _infoFuture = _infoApi.fetchInfo();
+      _infoFuture = _fetchFilteredInfo();
     });
+  }
+
+  Future<List<InfoModel>> _fetchFilteredInfo() async {
+    final prodiCode = await SessionService.getProdiCode();
+    final items = await _infoApi.fetchInfo();
+    final normalizedProdi = prodiCode.trim();
+    return items
+        .where((item) => item.kodeProdi.toString() == normalizedProdi)
+        .toList();
   }
 
   Future<void> _handleRefresh() async {
