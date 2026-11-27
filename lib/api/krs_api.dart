@@ -6,39 +6,44 @@ import '../models/krs_model.dart';
 
 class KrsApi {
   static const String baseUrl =
-      'https://6aed363dfc3b911e6fd60ab2.mockapi.io/krs';
+      'https://6adab9277512f497b30020ef.mockapi.io/kontrak_mk';
 
-  Future<List<KrsModel>> fetchKrsByNpm(String npm) async {
+  final http.Client _client;
+
+  KrsApi({http.Client? client}) : _client = client ?? http.Client();
+
+  Future<List<KrsModel>> fetchKrsByNpm(
+    String npm, {
+    String? thnAkademik,
+    String? semesterNow,
+  }) async {
     final cleanNpm = npm.trim();
-    final url = cleanNpm.isNotEmpty ? '$baseUrl?npm=$cleanNpm' : baseUrl;
+    final query = <String, String>{};
+    if (cleanNpm.isNotEmpty) query['npm'] = cleanNpm;
+    if (thnAkademik != null && thnAkademik.trim().isNotEmpty) {
+      query['thn_akademik'] = thnAkademik.trim();
+    }
+    if (semesterNow != null && semesterNow.trim().isNotEmpty) {
+      query['semester_now'] = semesterNow.trim().toLowerCase();
+    }
+
+    final uri = Uri.parse(baseUrl)
+        .replace(queryParameters: query.isEmpty ? null : query);
 
     try {
-      final response = await http
-          .get(Uri.parse(url))
+      final response = await _client
+          .get(uri)
           .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final dynamic decoded = json.decode(response.body);
-        if (decoded is List && decoded.isNotEmpty) {
-          return decoded.map((item) => KrsModel.fromJson(item)).toList();
+        if (decoded is List) {
+          return decoded
+              .whereType<Map<String, dynamic>>()
+              .map(KrsModel.fromJson)
+              .toList();
         }
       }
-
-      if (cleanNpm != '12523030') {
-        final fallbackResponse = await http
-            .get(Uri.parse('$baseUrl?npm=12523030'))
-            .timeout(const Duration(seconds: 15));
-
-        if (fallbackResponse.statusCode == 200) {
-          final dynamic fallbackDecoded = json.decode(fallbackResponse.body);
-          if (fallbackDecoded is List && fallbackDecoded.isNotEmpty) {
-            return fallbackDecoded
-                .map((item) => KrsModel.fromJson(item))
-                .toList();
-          }
-        }
-      }
-
       return [];
     } catch (_) {
       return [];
@@ -65,7 +70,7 @@ class KrsApi {
         'status': 0,
       };
 
-      final response = await http
+      final response = await _client
           .post(
             Uri.parse(baseUrl),
             headers: {'Content-Type': 'application/json'},
@@ -87,7 +92,7 @@ class KrsApi {
 
   Future<bool> deleteKrs(String id) async {
     try {
-      final response = await http
+      final response = await _client
           .delete(Uri.parse('$baseUrl/$id'))
           .timeout(const Duration(seconds: 15));
       return response.statusCode == 200 || response.statusCode == 204;

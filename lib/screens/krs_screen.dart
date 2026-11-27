@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../api/krs_api.dart';
+import '../api/matkul_paket_api.dart';
+import '../api/setting_api.dart';
 import '../models/krs_model.dart';
+import '../models/matkul_paket_model.dart';
+import '../models/setting_model.dart';
 import '../models/user_model.dart';
+import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/sweet_alert.dart';
 
@@ -17,10 +22,14 @@ class KrsScreen extends StatefulWidget {
 
 class _KrsScreenState extends State<KrsScreen> {
   final KrsApi _krsApi = KrsApi();
+  final SettingApi _settingApi = SettingApi();
+  final MatkulPaketApi _matkulPaketApi = MatkulPaketApi();
 
   bool _isLoading = true;
   String? _errorMessage;
   List<KrsModel> _krsList = [];
+  SettingModel? _setting;
+  List<MatkulPaketModel> _matkulPaket = [];
 
   @override
   void initState() {
@@ -34,12 +43,44 @@ class _KrsScreenState extends State<KrsScreen> {
       _errorMessage = null;
     });
 
-    final npm = widget.user?.userid.toString() ?? '12523030';
+    final npm = widget.user?.userid.toString().trim() ?? '';
     try {
-      final list = await _krsApi.fetchKrsByNpm(npm);
+      final cachedSetting = await SessionService.getSetting();
+      final freshSetting = await _settingApi.fetchActiveSetting();
+      final setting = freshSetting ?? cachedSetting;
+      if (freshSetting != null) {
+        await SessionService.saveSetting(freshSetting);
+      }
+
+      if (npm.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _setting = setting;
+          _krsList = [];
+          _matkulPaket = [];
+          _isLoading = false;
+          _errorMessage = 'Sesi pengguna tidak ditemukan. Silakan login ulang.';
+        });
+        return;
+      }
+
+      final results = await Future.wait([
+        _krsApi.fetchKrsByNpm(
+          npm,
+          thnAkademik: setting?.thnAkademik,
+          semesterNow: setting?.semesterNow,
+        ),
+        _matkulPaketApi.fetchMatkulPaket(
+          thnAkademik: setting?.thnAkademik,
+          semesterNow: setting?.semesterNow,
+        ),
+      ]);
+
       if (!mounted) return;
       setState(() {
-        _krsList = list;
+        _setting = setting;
+        _krsList = results[0] as List<KrsModel>;
+        _matkulPaket = results[1] as List<MatkulPaketModel>;
         _isLoading = false;
       });
     } catch (_) {
@@ -51,13 +92,32 @@ class _KrsScreenState extends State<KrsScreen> {
     }
   }
 
-  void _showAddKrsModal(BuildContext context) {
-    MatkulCatalogItem selectedMatkul = MatkulCatalogItem.catalog.first;
-    String selectedKelas = 'A';
-    String selectedSemester = '2';
-    String selectedTahunAkademik = '2024/2025';
+  Future<void> _showAddKrsModal(BuildContext context) async {
+    if (_setting == null) {
+      await SweetAlert.error(
+        context: context,
+        title: 'Setting Tidak Tersedia',
+        message: 'Tahun akademik/semester aktif tidak ditemukan. Coba muat ulang halaman.',
+        buttonText: 'Mengerti',
+      );
+      return;
+    }
+
+    if (_matkulPaket.isEmpty) {
+      await SweetAlert.error(
+        context: context,
+        title: 'Paket Matkul Kosong',
+        message:
+            'Tidak ada mata kuliah paket untuk ${_setting!.thnAkademik} semester ${_setting!.semesterNow}.',
+        buttonText: 'Mengerti',
+      );
+      return;
+    }
+
+    MatkulPaketModel selectedMatkul = _matkulPaket.first;
     bool isSubmitting = false;
 
+    if (!context.mounted) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -110,13 +170,16 @@ class _KrsScreenState extends State<KrsScreen> {
                         ),
                       ],
                     ),
-                    const Text(
-                      'Pilih mata kuliah dan kelas yang akan diajukan ke Dosen Wali.',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    Text(
+                      'Pilih mata kuliah dari paket ${_setting!.thnAkademik} semester ${_setting!.semesterNow}.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     const Text(
-                      'Mata Kuliah',
+                      'Mata Kuliah Paket',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -132,15 +195,15 @@ class _KrsScreenState extends State<KrsScreen> {
                         border: Border.all(color: AppColors.border),
                       ),
                       child: DropdownButtonHideUnderline(
-                        child: DropdownButton<MatkulCatalogItem>(
+                        child: DropdownButton<MatkulPaketModel>(
                           value: selectedMatkul,
                           isExpanded: true,
                           icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                          items: MatkulCatalogItem.catalog.map((item) {
-                            return DropdownMenuItem<MatkulCatalogItem>(
+                          items: _matkulPaket.map((item) {
+                            return DropdownMenuItem<MatkulPaketModel>(
                               value: item,
                               child: Text(
-                                '${item.kode} - ${item.nama} (${item.sks} SKS)',
+                                '${item.kdMatkul} • Kelas ${item.kdKelas} • Sem ${item.semester}',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -159,168 +222,13 @@ class _KrsScreenState extends State<KrsScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Kelas',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.offWhite,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                    value: selectedKelas,
-                                    isExpanded: true,
-                                    items: ['A', 'B', 'C'].map((k) {
-                                      return DropdownMenuItem<String>(
-                                        value: k,
-                                        child: Text(
-                                          'Kelas $k',
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.ink,
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                    onChanged: isSubmitting
-                                        ? null
-                                        : (val) {
-                                            if (val != null) {
-                                              setModalState(
-                                                () => selectedKelas = val,
-                                              );
-                                            }
-                                          },
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Semester',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.offWhite,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                    value: selectedSemester,
-                                    isExpanded: true,
-                                    items: ['1', '2', '3', '4', '5', '6'].map((
-                                      s,
-                                    ) {
-                                      return DropdownMenuItem<String>(
-                                        value: s,
-                                        child: Text(
-                                          'Semester $s',
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.ink,
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                    onChanged: isSubmitting
-                                        ? null
-                                        : (val) {
-                                            if (val != null) {
-                                              setModalState(
-                                                () => selectedSemester = val,
-                                              );
-                                            }
-                                          },
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 14),
+                    _InfoRow(
+                      label: 'Tahun Akademik',
+                      value: _setting!.thnAkademik,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Tahun Akademik',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.offWhite,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: selectedTahunAkademik,
-                          isExpanded: true,
-                          items: ['2024/2025', '2023/2024'].map((t) {
-                            return DropdownMenuItem<String>(
-                              value: t,
-                              child: Text(
-                                t,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: isSubmitting
-                              ? null
-                              : (val) {
-                                  if (val != null) {
-                                    setModalState(
-                                      () => selectedTahunAkademik = val,
-                                    );
-                                  }
-                                },
-                        ),
-                      ),
-                    ),
+                    _InfoRow(label: 'Semester', value: _setting!.semesterNow),
+                    _InfoRow(label: 'Kelas', value: selectedMatkul.kdKelas),
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -329,8 +237,8 @@ class _KrsScreenState extends State<KrsScreen> {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFFFDE68A)),
                       ),
-                      child: Row(
-                        children: const [
+                      child: const Row(
+                        children: [
                           Icon(
                             Icons.info_outline_rounded,
                             size: 18,
@@ -339,7 +247,7 @@ class _KrsScreenState extends State<KrsScreen> {
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Pengajuan baru otomatis berstatus Menunggu Persetujuan (0) hingga disetujui Dosen Wali.',
+                              'Pengajuan baru berstatus Menunggu Persetujuan hingga disetujui Dosen Wali.',
                               style: TextStyle(
                                 fontSize: 11,
                                 height: 1.3,
@@ -359,7 +267,7 @@ class _KrsScreenState extends State<KrsScreen> {
                               final isAlreadyTaken = _krsList.any(
                                 (k) =>
                                     k.kdMatkul.toUpperCase() ==
-                                    selectedMatkul.kode.toUpperCase(),
+                                    selectedMatkul.kdMatkul.toUpperCase(),
                               );
                               if (isAlreadyTaken) {
                                 ScaffoldMessenger.of(context)
@@ -367,7 +275,7 @@ class _KrsScreenState extends State<KrsScreen> {
                                   ..showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        'Mata kuliah ${selectedMatkul.nama} sudah ada di daftar KRS Anda.',
+                                        'Mata kuliah ${selectedMatkul.kdMatkul} sudah ada di daftar KRS Anda.',
                                       ),
                                       backgroundColor: AppColors.danger,
                                       behavior: SnackBarBehavior.floating,
@@ -378,19 +286,14 @@ class _KrsScreenState extends State<KrsScreen> {
 
                               setModalState(() => isSubmitting = true);
                               final studentNpm =
-                                  widget.user?.userid.toString() ?? '12523030';
+                                  widget.user?.userid.toString().trim() ?? '';
                               final created = await _krsApi.submitKrs(
                                 npm: studentNpm,
-                                kdMatkul: selectedMatkul.kode,
-                                kdKelas: selectedKelas,
-                                thnAkademik: selectedTahunAkademik,
-                                semester: selectedSemester,
-                                semesterNow:
-                                    selectedSemester == '1' ||
-                                        selectedSemester == '3' ||
-                                        selectedSemester == '5'
-                                    ? 'ganjil'
-                                    : 'genap',
+                                kdMatkul: selectedMatkul.kdMatkul,
+                                kdKelas: selectedMatkul.kdKelas,
+                                thnAkademik: _setting!.thnAkademik,
+                                semester: selectedMatkul.semester,
+                                semesterNow: _setting!.semesterNow,
                               );
 
                               if (!modalContext.mounted) return;
@@ -402,7 +305,7 @@ class _KrsScreenState extends State<KrsScreen> {
                                     context: context,
                                     title: 'Pengajuan Berhasil!',
                                     message:
-                                        '${selectedMatkul.nama} berhasil diajukan dengan status Menunggu Persetujuan.',
+                                        '${selectedMatkul.kdMatkul} berhasil diajukan dengan status Menunggu Persetujuan.',
                                   );
                                 }
                                 _loadKrs();
@@ -411,7 +314,7 @@ class _KrsScreenState extends State<KrsScreen> {
                                   await SweetAlert.error(
                                     context: context,
                                     title: 'Pengajuan Gagal',
-                                    message: 'Terjadi kendala saat mengirim pengajuan studi ke server MockAPI.',
+                                    message: 'Terjadi kendala saat mengirim pengajuan ke server.',
                                   );
                                 }
                               }
@@ -464,7 +367,7 @@ class _KrsScreenState extends State<KrsScreen> {
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
           ),
           content: Text(
-            'Apakah Anda yakin ingin membatalkan pengajuan mata kuliah ${course.namaMatkul}?',
+            'Apakah Anda yakin ingin membatalkan pengajuan mata kuliah ${course.kdMatkul}?',
             style: const TextStyle(fontSize: 13, color: AppColors.muted),
           ),
           actions: [
@@ -483,7 +386,7 @@ class _KrsScreenState extends State<KrsScreen> {
                     ..showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Pengajuan ${course.namaMatkul} berhasil dibatalkan.',
+                          'Pengajuan ${course.kdMatkul} berhasil dibatalkan.',
                         ),
                         behavior: SnackBarBehavior.floating,
                       ),
@@ -515,32 +418,16 @@ class _KrsScreenState extends State<KrsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final studentName = widget.user?.nama.isNotEmpty == true
+    final studentName = widget.user?.nama.trim().isNotEmpty == true
         ? widget.user!.nama
-        : 'Sofi Arianti';
-    final studentNpm = widget.user?.userid.toString() ?? '12523030';
-    final totalSks = _krsList.fold(0, (sum, item) => sum + item.sks);
+        : '-';
+    final studentNpm = widget.user?.userid.toString().trim() ?? '-';
 
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
         title: const Text('Kartu Rencana Studi (KRS)'),
         actions: [
-          IconButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('Menyiapkan berkas KRS resmi (PDF)...'),
-                    duration: Duration(milliseconds: 1400),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-            },
-            icon: const Icon(Icons.print_rounded),
-            tooltip: 'Cetak KRS',
-          ),
           IconButton(
             onPressed: _loadKrs,
             icon: const Icon(Icons.refresh_rounded),
@@ -559,11 +446,11 @@ class _KrsScreenState extends State<KrsScreen> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: _buildBody(studentName, studentNpm, totalSks),
+      body: _buildBody(studentName, studentNpm),
     );
   }
 
-  Widget _buildBody(String studentName, String studentNpm, int totalSks) {
+  Widget _buildBody(String studentName, String studentNpm) {
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
@@ -613,7 +500,7 @@ class _KrsScreenState extends State<KrsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
         children: [
-          _buildKrsHeader(studentName, studentNpm, totalSks),
+          _buildKrsHeader(studentName, studentNpm),
           const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -636,7 +523,7 @@ class _KrsScreenState extends State<KrsScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '${_krsList.length} Matkul • $totalSks SKS',
+                  '${_krsList.length} Matkul',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -672,10 +559,15 @@ class _KrsScreenState extends State<KrsScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Gunakan tombol "Ajukan Matkul" di bawah untuk menambahkan mata kuliah ke Kartu Rencana Studi Anda.',
+                  Text(
+                    _setting == null
+                        ? 'Setting tahun akademik aktif belum tersedia.'
+                        : 'Belum ada KRS untuk ${_setting!.thnAkademik} semester ${_setting!.semesterNow}.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   OutlinedButton.icon(
@@ -688,36 +580,12 @@ class _KrsScreenState extends State<KrsScreen> {
             )
           else
             for (final course in _krsList) _buildCourseCard(course),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('KRS berhasil diunduh (PDF).'),
-                    duration: Duration(milliseconds: 1400),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-            },
-            icon: const Icon(Icons.download_rounded, color: AppColors.navyDark),
-            label: const Text('Unduh Kartu Rencana Studi (PDF)'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.gold,
-              foregroundColor: AppColors.navyDark,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildKrsHeader(String name, String npm, int totalSks) {
+  Widget _buildKrsHeader(String name, String npm) {
     String globalStatusLabel = 'Belum Ada Pengajuan';
     Color globalColor = const Color(0xFF64748B);
     Color globalBg = const Color(0xFFF1F5F9);
@@ -726,19 +594,19 @@ class _KrsScreenState extends State<KrsScreen> {
 
     if (_krsList.isNotEmpty) {
       if (_krsList.any((k) => k.isRejected)) {
-        globalStatusLabel = 'Ada Matkul Ditolak (2)';
+        globalStatusLabel = 'Ada Matkul Ditolak';
         globalColor = const Color(0xFFDC2626);
         globalBg = const Color(0xFFDC2626).withValues(alpha: 0.18);
         globalBorder = const Color(0xFFF87171);
         globalIcon = Icons.cancel_rounded;
       } else if (_krsList.any((k) => k.isPending)) {
-        globalStatusLabel = 'Menunggu Persetujuan (0)';
+        globalStatusLabel = 'Menunggu Persetujuan';
         globalColor = const Color(0xFFFBBF24);
         globalBg = const Color(0xFFD97706).withValues(alpha: 0.22);
         globalBorder = const Color(0xFFFBBF24);
         globalIcon = Icons.hourglass_top_rounded;
       } else {
-        globalStatusLabel = 'Disetujui Dosen Wali (1)';
+        globalStatusLabel = 'Disetujui Dosen Wali';
         globalColor = const Color(0xFF4ADE80);
         globalBg = const Color(0xFF16A34A).withValues(alpha: 0.22);
         globalBorder = const Color(0xFF4ADE80);
@@ -746,12 +614,10 @@ class _KrsScreenState extends State<KrsScreen> {
       }
     }
 
-    final semesterDisplay = _krsList.isNotEmpty
-        ? 'Semester ${_krsList.first.semester} (${_krsList.first.semesterNow})'
-        : 'Semester Aktif';
-    final tahunDisplay = _krsList.isNotEmpty
-        ? _krsList.first.thnAkademik
-        : '2023/2024';
+    final tahunDisplay = _setting?.thnAkademik ?? '-';
+    final semesterDisplay = _setting != null
+        ? 'Semester ${_setting!.semesterNow}'
+        : 'Semester -';
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -823,7 +689,7 @@ class _KrsScreenState extends State<KrsScreen> {
           ),
           const SizedBox(height: 2),
           Text(
-            'NPM $npm • Teknologi Rekayasa Multimedia',
+            'NPM $npm',
             style: const TextStyle(fontSize: 12, color: Color(0xFF9FB0C9)),
           ),
           const SizedBox(height: 16),
@@ -832,9 +698,9 @@ class _KrsScreenState extends State<KrsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildMetricColumn('Beban SKS', '$totalSks / 24 SKS'),
               _buildMetricColumn('T.A.', tahunDisplay),
-              _buildMetricColumn('Dosen Wali (DPA)', 'Dr. Ir. Boash, M.Kom.'),
+              _buildMetricColumn('Semester', _setting?.semesterNow ?? '-'),
+              _buildMetricColumn('Total Matkul', '${_krsList.length}'),
             ],
           ),
         ],
@@ -899,7 +765,7 @@ class _KrsScreenState extends State<KrsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      course.namaMatkul,
+                      course.kdMatkul,
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
@@ -908,28 +774,13 @@ class _KrsScreenState extends State<KrsScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Kelas ${course.kdKelas} • Dosen: ${course.dosen}',
+                      'Kelas ${course.kdKelas} • ${course.thnAkademik} • Sem ${course.semester}',
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.muted,
                       ),
                     ),
                   ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.goldSoft,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '${course.sks} SKS',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
-                  ),
                 ),
               ),
             ],
@@ -960,7 +811,7 @@ class _KrsScreenState extends State<KrsScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${course.statusLabel} (${course.status})',
+                      course.statusLabel,
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
@@ -974,14 +825,11 @@ class _KrsScreenState extends State<KrsScreen> {
                 InkWell(
                   onTap: () => _confirmDeleteKrs(course),
                   borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Icon(
                           Icons.delete_outline_rounded,
                           size: 14,
@@ -1001,6 +849,37 @@ class _KrsScreenState extends State<KrsScreen> {
                   ),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _InfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
         ],
       ),
