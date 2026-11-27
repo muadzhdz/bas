@@ -28,21 +28,6 @@ class BimbinganApi {
         }
       }
 
-      if (cleanNpm != '12523030') {
-        final fallbackResponse = await _client
-            .get(Uri.parse('$baseUrl?npm=12523030'))
-            .timeout(const Duration(seconds: 15));
-
-        if (fallbackResponse.statusCode == 200) {
-          final dynamic fallbackData = json.decode(fallbackResponse.body);
-          if (fallbackData is List && fallbackData.isNotEmpty) {
-            return BimbinganModel.fromJson(
-              fallbackData.first as Map<String, dynamic>,
-            );
-          }
-        }
-      }
-
       return null;
     } catch (_) {
       return null;
