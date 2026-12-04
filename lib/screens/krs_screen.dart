@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../api/krs_api.dart';
@@ -9,6 +11,10 @@ import '../models/setting_model.dart';
 import '../models/user_model.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
+import '../ui/apple_chrome.dart';
+import '../ui/apple_components.dart';
+import '../ui/apple_toast.dart';
+import '../widgets/shimmer_loading.dart';
 import '../widgets/sweet_alert.dart';
 
 class KrsScreen extends StatefulWidget {
@@ -92,7 +98,7 @@ class _KrsScreenState extends State<KrsScreen> {
     }
   }
 
-  Future<void> _showAddKrsModal(BuildContext context) async {
+  Future<void> _showAddKrsSheet(BuildContext context) async {
     if (_setting == null) {
       await SweetAlert.error(
         context: context,
@@ -124,225 +130,198 @@ class _KrsScreenState extends State<KrsScreen> {
       backgroundColor: Colors.transparent,
       builder: (modalContext) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (ctx, setModalState) {
             return Container(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 16,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 24,
               ),
               decoration: const BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                color: AppColors.canvas,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
               ),
-              child: SingleChildScrollView(
+              child: SafeArea(
+                top: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Center(
                       child: Container(
-                        width: 44,
-                        height: 4,
+                        width: 38,
+                        height: 4.5,
                         decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(2),
+                          color: AppColors.borderStrong,
+                          borderRadius: BorderRadius.circular(999),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Form Pengajuan KRS',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.ink,
+                        const Expanded(
+                          child: Text(
+                            'Ajukan Mata Kuliah',
+                            style: AppText.title,
                           ),
                         ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(modalContext),
-                          icon: const Icon(Icons.close_rounded),
-                          visualDensity: VisualDensity.compact,
+                        GestureDetector(
+                          onTap: () => Navigator.pop(modalContext),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: const BoxDecoration(
+                              color: AppColors.surfaceTint,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: AppColors.navy,
+                            ),
+                          ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 4),
                     Text(
-                      'Pilih mata kuliah dari paket ${_setting!.thnAkademik} semester ${_setting!.semesterNow}.',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.muted,
-                      ),
+                      'Paket T.A. ${_setting!.thnAkademik} • Semester ${_setting!.semesterNow}',
+                      style: AppText.caption,
                     ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Mata Kuliah Paket',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.offWhite,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<MatkulPaketModel>(
-                          value: selectedMatkul,
-                          isExpanded: true,
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                          items: _matkulPaket.map((item) {
-                            return DropdownMenuItem<MatkulPaketModel>(
-                              value: item,
-                              child: Text(
-                                '${item.kdMatkul} • Kelas ${item.kdKelas} • Sem ${item.semester}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.ink,
+                    const SizedBox(height: 18),
+                    AppleSelectTile(
+                      label: 'MATA KULIAH PAKET',
+                      value:
+                          '${selectedMatkul.kdMatkul} • Kelas ${selectedMatkul.kdKelas} • Sem ${selectedMatkul.semester}',
+                      icon: Icons.book_outlined,
+                      onTap: () async {
+                        if (isSubmitting) return;
+                        final picked = await showApplePickerSheet<MatkulPaketModel>(
+                          context: ctx,
+                          title: 'Pilih Mata Kuliah Paket',
+                          selected: selectedMatkul,
+                          options: _matkulPaket
+                              .map(
+                                (m) => (
+                                  m,
+                                  m.kdMatkul,
+                                  'Kelas ${m.kdKelas} • Semester ${m.semester}',
                                 ),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: isSubmitting
-                              ? null
-                              : (item) {
-                                  if (item != null) {
-                                    setModalState(() => selectedMatkul = item);
-                                  }
-                                },
-                        ),
-                      ),
+                              )
+                              .toList(),
+                        );
+                        if (picked != null) {
+                          setModalState(() => selectedMatkul = picked);
+                        }
+                      },
                     ),
                     const SizedBox(height: 14),
-                    _InfoRow(
-                      label: 'Tahun Akademik',
-                      value: _setting!.thnAkademik,
+                    AppleInsetGroup(
+                      children: [
+                        AppleGroupRow(
+                          icon: Icons.calendar_today_outlined,
+                          label: 'Tahun Akademik',
+                          value: _setting!.thnAkademik,
+                        ),
+                        AppleGroupRow(
+                          icon: Icons.layers_outlined,
+                          label: 'Semester',
+                          value: _setting!.semesterNow.toUpperCase(),
+                        ),
+                        AppleGroupRow(
+                          icon: Icons.meeting_room_outlined,
+                          label: 'Kelas',
+                          value: selectedMatkul.kdKelas,
+                        ),
+                      ],
                     ),
-                    _InfoRow(label: 'Semester', value: _setting!.semesterNow),
-                    _InfoRow(label: 'Kelas', value: selectedMatkul.kdKelas),
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFDE68A)),
+                        color: AppColors.goldSoft,
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Row(
                         children: [
                           Icon(
                             Icons.info_outline_rounded,
-                            size: 18,
-                            color: Color(0xFFD97706),
+                            size: 17,
+                            color: AppColors.navy,
                           ),
-                          SizedBox(width: 10),
+                          SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Pengajuan baru berstatus Menunggu Persetujuan hingga disetujui Dosen Wali.',
+                              'Pengajuan baru berstatus Menunggu hingga disetujui Dosen Wali.',
                               style: TextStyle(
-                                fontSize: 11,
-                                height: 1.3,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF92400E),
+                                color: AppColors.navy,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    FilledButton(
-                      onPressed: isSubmitting
-                          ? null
-                          : () async {
-                              final isAlreadyTaken = _krsList.any(
-                                (k) =>
-                                    k.kdMatkul.toUpperCase() ==
-                                    selectedMatkul.kdMatkul.toUpperCase(),
-                              );
-                              if (isAlreadyTaken) {
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        'Mata kuliah ${selectedMatkul.kdMatkul} sudah ada di daftar KRS Anda.',
-                                      ),
-                                      backgroundColor: AppColors.danger,
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                return;
-                              }
+                    const SizedBox(height: 18),
+                    AppleButton(
+                      label: 'Kirim Pengajuan KRS',
+                      style: AppleButtonStyle.filled,
+                      capsule: true,
+                      isLoading: isSubmitting,
+                      onPressed: () async {
+                        final isAlreadyTaken = _krsList.any(
+                          (k) =>
+                              k.kdMatkul.toUpperCase() ==
+                              selectedMatkul.kdMatkul.toUpperCase(),
+                        );
+                        if (isAlreadyTaken) {
+                          AppleToast.show(
+                            context,
+                            title: 'Mata kuliah sudah terdaftar',
+                            description:
+                                '${selectedMatkul.kdMatkul} sudah ada di KRS Anda.',
+                            tone: AppleToastTone.error,
+                          );
+                          return;
+                        }
 
-                              setModalState(() => isSubmitting = true);
-                              final studentNpm =
-                                  widget.user?.userid.toString().trim() ?? '';
-                              final created = await _krsApi.submitKrs(
-                                npm: studentNpm,
-                                kdMatkul: selectedMatkul.kdMatkul,
-                                kdKelas: selectedMatkul.kdKelas,
-                                thnAkademik: _setting!.thnAkademik,
-                                semester: selectedMatkul.semester,
-                                semesterNow: _setting!.semesterNow,
-                              );
+                        setModalState(() => isSubmitting = true);
+                        final studentNpm =
+                            widget.user?.userid.toString().trim() ?? '';
+                        final created = await _krsApi.submitKrs(
+                          npm: studentNpm,
+                          kdMatkul: selectedMatkul.kdMatkul,
+                          kdKelas: selectedMatkul.kdKelas,
+                          thnAkademik: _setting!.thnAkademik,
+                          semester: selectedMatkul.semester,
+                          semesterNow: _setting!.semesterNow,
+                        );
 
-                              if (!modalContext.mounted) return;
-                              Navigator.pop(modalContext);
+                        if (!modalContext.mounted) return;
+                        Navigator.pop(modalContext);
 
-                              if (created != null) {
-                                if (context.mounted) {
-                                  await SweetAlert.success(
-                                    context: context,
-                                    title: 'Pengajuan Berhasil!',
-                                    message:
-                                        '${selectedMatkul.kdMatkul} berhasil diajukan dengan status Menunggu Persetujuan.',
-                                  );
-                                }
-                                _loadKrs();
-                              } else {
-                                if (context.mounted) {
-                                  await SweetAlert.error(
-                                    context: context,
-                                    title: 'Pengajuan Gagal',
-                                    message: 'Terjadi kendala saat mengirim pengajuan ke server.',
-                                  );
-                                }
-                              }
-                            },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.navy,
-                        foregroundColor: AppColors.white,
-                        minimumSize: const Size.fromHeight(50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                color: AppColors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text(
-                              'Kirim Pengajuan KRS',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
+                        if (created != null) {
+                          if (context.mounted) {
+                            AppleToast.show(
+                              context,
+                              title: 'Pengajuan KRS terkirim',
+                              description:
+                                  '${selectedMatkul.kdMatkul} menunggu persetujuan Dosen Wali.',
+                              tone: AppleToastTone.success,
+                            );
+                          }
+                          _loadKrs();
+                        } else if (context.mounted) {
+                          await SweetAlert.error(
+                            context: context,
+                            title: 'Pengajuan Gagal',
+                            message: 'Terjadi kendala saat mengirim pengajuan ke server.',
+                          );
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -354,66 +333,35 @@ class _KrsScreenState extends State<KrsScreen> {
     );
   }
 
-  void _confirmDeleteKrs(KrsModel course) {
-    showDialog(
+  Future<void> _confirmDeleteKrs(KrsModel course) async {
+    final confirmed = await SweetAlert.confirm(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: const Text(
-            'Batalkan Pengajuan?',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-          ),
-          content: Text(
-            'Apakah Anda yakin ingin membatalkan pengajuan mata kuliah ${course.kdMatkul}?',
-            style: const TextStyle(fontSize: 13, color: AppColors.muted),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                final success = await _krsApi.deleteKrs(course.id);
-                if (!mounted) return;
-                if (success) {
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Pengajuan ${course.kdMatkul} berhasil dibatalkan.',
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  _loadKrs();
-                } else {
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      const SnackBar(
-                        content: Text('Gagal membatalkan pengajuan.'),
-                        backgroundColor: AppColors.danger,
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                }
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.danger,
-                foregroundColor: AppColors.white,
-              ),
-              child: const Text('Batalkan'),
-            ),
-          ],
-        );
-      },
+      title: 'Batalkan Pengajuan?',
+      message:
+          'Mata kuliah ${course.kdMatkul} akan dihapus dari daftar rencana studi Anda.',
+      confirmText: 'Batalkan',
+      cancelText: 'Tutup',
     );
+    if (!confirmed || !mounted) return;
+
+    final success = await _krsApi.deleteKrs(course.id);
+    if (!mounted) return;
+    if (success) {
+      AppleToast.show(
+        context,
+        title: 'Pengajuan dibatalkan',
+        description: '${course.kdMatkul} dihapus dari KRS.',
+        tone: AppleToastTone.info,
+      );
+      _loadKrs();
+    } else {
+      AppleToast.show(
+        context,
+        title: 'Gagal membatalkan',
+        description: 'Coba beberapa saat lagi.',
+        tone: AppleToastTone.error,
+      );
+    }
   }
 
   @override
@@ -424,305 +372,211 @@ class _KrsScreenState extends State<KrsScreen> {
     final studentNpm = widget.user?.userid.toString().trim() ?? '-';
 
     return Scaffold(
-      backgroundColor: AppColors.white,
-      appBar: AppBar(
-        title: const Text('Kartu Rencana Studi (KRS)'),
+      backgroundColor: AppColors.canvas,
+      appBar: AppleGlassAppBar(
+        title: 'Kartu Rencana Studi',
         actions: [
-          IconButton(
-            onPressed: _loadKrs,
-            icon: const Icon(Icons.refresh_rounded),
+          AppleBarAction(
+            icon: Icons.refresh_rounded,
             tooltip: 'Segarkan',
+            onTap: _loadKrs,
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddKrsModal(context),
-        backgroundColor: AppColors.gold,
-        foregroundColor: AppColors.navyDark,
-        elevation: 3,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'Ajukan Matkul',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
+      body: Stack(
+        children: [
+          _buildBody(studentName, studentNpm),
+          if (!_isLoading && _errorMessage == null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.canvas.withValues(alpha: 0.86),
+                      border: const Border(
+                        top: BorderSide(color: AppColors.border, width: 0.7),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: AppleButton(
+                        label: 'Ajukan Mata Kuliah',
+                        icon: Icons.add_rounded,
+                        style: AppleButtonStyle.filled,
+                        capsule: true,
+                        onPressed: () => _showAddKrsSheet(context),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
-      body: _buildBody(studentName, studentNpm),
     );
   }
 
   Widget _buildBody(String studentName, String studentNpm) {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: AppColors.navy,
-          strokeWidth: 2.5,
-        ),
-      );
+      return const ShimmerListPlaceholder(itemCount: 4, cardHeight: 84);
     }
 
     if (_errorMessage != null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.danger,
-                size: 48,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: _loadKrs,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Coba Lagi'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.navy,
-                  foregroundColor: AppColors.white,
-                ),
-              ),
-            ],
+          padding: const EdgeInsets.all(20),
+          child: AppleEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'Gagal Memuat KRS',
+            subtitle: _errorMessage!,
+            actionLabel: 'Coba Lagi',
+            onAction: _loadKrs,
           ),
         ),
       );
     }
 
+    final (String statusLabel, ApplePillTone statusTone) = _krsList.isEmpty
+        ? ('Belum Ada Pengajuan', ApplePillTone.neutral)
+        : _krsList.any((k) => k.isRejected)
+        ? ('Ada Matkul Ditolak', ApplePillTone.danger)
+        : _krsList.any((k) => k.isPending)
+        ? ('Menunggu Persetujuan', ApplePillTone.warning)
+        : ('Disetujui Dosen Wali', ApplePillTone.success);
+
     return RefreshIndicator(
-      onRefresh: _loadKrs,
       color: AppColors.navy,
+      onRefresh: _loadKrs,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
         children: [
-          _buildKrsHeader(studentName, studentNpm),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Mata Kuliah Terdaftar',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.ink,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.goldSoft,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${_krsList.length} Matkul',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (_krsList.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-              decoration: BoxDecoration(
-                color: AppColors.offWhite,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.assignment_outlined,
-                    size: 48,
-                    color: AppColors.muted,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Belum Ada Rencana Studi',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _setting == null
-                        ? 'Setting tahun akademik aktif belum tersedia.'
-                        : 'Belum ada KRS untuk ${_setting!.thnAkademik} semester ${_setting!.semesterNow}.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  OutlinedButton.icon(
-                    onPressed: () => _showAddKrsModal(context),
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('Ajukan Sekarang'),
-                  ),
-                ],
-              ),
-            )
-          else
-            for (final course in _krsList) _buildCourseCard(course),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildKrsHeader(String name, String npm) {
-    String globalStatusLabel = 'Belum Ada Pengajuan';
-    Color globalColor = const Color(0xFF64748B);
-    Color globalBg = const Color(0xFFF1F5F9);
-    Color globalBorder = const Color(0xFFCBD5E1);
-    IconData globalIcon = Icons.help_outline_rounded;
-
-    if (_krsList.isNotEmpty) {
-      if (_krsList.any((k) => k.isRejected)) {
-        globalStatusLabel = 'Ada Matkul Ditolak';
-        globalColor = const Color(0xFFDC2626);
-        globalBg = const Color(0xFFDC2626).withValues(alpha: 0.18);
-        globalBorder = const Color(0xFFF87171);
-        globalIcon = Icons.cancel_rounded;
-      } else if (_krsList.any((k) => k.isPending)) {
-        globalStatusLabel = 'Menunggu Persetujuan';
-        globalColor = const Color(0xFFFBBF24);
-        globalBg = const Color(0xFFD97706).withValues(alpha: 0.22);
-        globalBorder = const Color(0xFFFBBF24);
-        globalIcon = Icons.hourglass_top_rounded;
-      } else {
-        globalStatusLabel = 'Disetujui Dosen Wali';
-        globalColor = const Color(0xFF4ADE80);
-        globalBg = const Color(0xFF16A34A).withValues(alpha: 0.22);
-        globalBorder = const Color(0xFF4ADE80);
-        globalIcon = Icons.verified_rounded;
-      }
-    }
-
-    final tahunDisplay = _setting?.thnAkademik ?? '-';
-    final semesterDisplay = _setting != null
-        ? 'Semester ${_setting!.semesterNow}'
-        : 'Semester -';
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.navy, AppColors.navyDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.18),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: globalBg,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: globalBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+          AppleCard(
+            padding: const EdgeInsets.all(18),
+            radius: 22,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Icon(globalIcon, color: globalColor, size: 14),
-                    const SizedBox(width: 6),
-                    Text(
-                      globalStatusLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: globalColor,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            studentName,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                              color: AppColors.navyDark,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'NPM $studentNpm',
+                            style: AppText.caption.copyWith(
+                              fontFeatures: AppText.tabular,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ApplePillBadge(
+                      label: statusLabel,
+                      tone: statusTone,
+                      showDot: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _metricCell(
+                        'TAHUN AKADEMIK',
+                        _setting?.thnAkademik ?? '-',
+                      ),
+                    ),
+                    Expanded(
+                      child: _metricCell(
+                        'SEMESTER',
+                        (_setting?.semesterNow ?? '-').toUpperCase(),
+                      ),
+                    ),
+                    Expanded(
+                      child: _metricCell(
+                        'TOTAL MATKUL',
+                        '${_krsList.length}',
+                        alignEnd: true,
                       ),
                     ),
                   ],
                 ),
-              ),
-              Text(
-                semesterDisplay,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.gold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            name,
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
-              color: AppColors.white,
+              ],
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            'NPM $npm',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF9FB0C9)),
+          const SizedBox(height: 22),
+
+          const Padding(
+            padding: EdgeInsets.only(left: 6, bottom: 10),
+            child: Text('MATA KULIAH TERDAFTAR', style: AppText.overline),
           ),
-          const SizedBox(height: 16),
-          const Divider(color: Color(0xFF1E3A5F)),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildMetricColumn('T.A.', tahunDisplay),
-              _buildMetricColumn('Semester', _setting?.semesterNow ?? '-'),
-              _buildMetricColumn('Total Matkul', '${_krsList.length}'),
-            ],
-          ),
+
+          if (_krsList.isEmpty)
+            AppleEmptyState(
+              icon: Icons.assignment_outlined,
+              title: 'Belum Ada Rencana Studi',
+              subtitle: _setting == null
+                  ? 'Setting tahun akademik aktif belum tersedia.'
+                  : 'Belum ada kontrak mata kuliah untuk ${_setting!.thnAkademik} semester ${_setting!.semesterNow}.',
+              actionLabel: 'Ajukan Sekarang',
+              onAction: () => _showAddKrsSheet(context),
+            )
+          else
+            for (int i = 0; i < _krsList.length; i++)
+              AppleEntrance(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _buildCourseCard(_krsList[i]),
+                ),
+              ),
         ],
       ),
     );
   }
 
-  Widget _buildMetricColumn(String label, String value) {
+  Widget _metricCell(String label, String value, {bool alignEnd = false}) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: alignEnd
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 10, color: Color(0xFF9FB0C9)),
+          style: const TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+            color: AppColors.muted,
+          ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: AppColors.white,
+            fontFeatures: AppText.tabular,
+            color: AppColors.navyDark,
           ),
         ),
       ],
@@ -730,156 +584,70 @@ class _KrsScreenState extends State<KrsScreen> {
   }
 
   Widget _buildCourseCard(KrsModel course) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+    final ApplePillTone tone = course.isRejected
+        ? ApplePillTone.danger
+        : course.isPending
+        ? ApplePillTone.warning
+        : ApplePillTone.success;
+
+    return AppleCard(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.navy,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  course.kdMatkul,
-                  style: const TextStyle(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      course.kdMatkul,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Kelas ${course.kdKelas} • ${course.thnAkademik} • Sem ${course.semester}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3.5,
-                ),
-                decoration: BoxDecoration(
-                  color: course.statusBgColor,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: course.statusBorderColor),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      course.statusIcon,
-                      size: 12,
-                      color: course.statusColor,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      course.statusLabel,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: course.statusColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (course.isPending)
-                InkWell(
-                  onTap: () => _confirmDeleteKrs(course),
-                  borderRadius: BorderRadius.circular(6),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.delete_outline_rounded,
-                          size: 14,
-                          color: AppColors.danger,
-                        ),
-                        SizedBox(width: 3),
-                        Text(
-                          'Batalkan',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.danger,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      radius: 18,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.navySoft,
+              borderRadius: BorderRadius.circular(11),
             ),
+            child: Text(
+              course.kdMatkul,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'monospace',
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Kelas ${course.kdKelas} • Sem ${course.semester}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navyDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(course.thnAkademik, style: AppText.caption),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              ApplePillBadge(label: course.statusLabel, tone: tone),
+              if (course.isPending) ...[
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: () => _confirmDeleteKrs(course),
+                  child: const Text(
+                    'Batalkan',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),

@@ -103,6 +103,59 @@ void main() {
       expect(summary.ipsFormatted, '3.25');
     });
 
+    test('KhsSummary computes progressive IPK per semester accurately', () {
+      NilaiModel mk({
+        required int id,
+        required String kd,
+        required String sem,
+        required double am,
+        required double mutu,
+      }) => NilaiModel(
+        id: id,
+        kdMatkul: kd,
+        npm: '12523030',
+        uas: 80,
+        uts: 80,
+        quis: 80,
+        tugas: 80,
+        hadir: 100,
+        naUas: 20,
+        naUts: 20,
+        naQuis: 10,
+        naTugas: 15,
+        naHadir: 15,
+        hm: 'A',
+        na: 80,
+        am: am,
+        mutu: mutu,
+        nip: 'D01',
+        thnAkademik: '2023/2024',
+        semester: sem,
+        dentry: '2024-01-01',
+      );
+
+      final summary = KhsSummary([
+        mk(id: 1, kd: 'MK1', sem: '1', am: 3.0, mutu: 9.0), // 3 SKS, IPS 3.00
+        mk(id: 2, kd: 'MK2', sem: '2', am: 4.0, mutu: 12.0), // 3 SKS, IPS 4.00
+        mk(id: 3, kd: 'MK3', sem: '10', am: 3.5, mutu: 7.0), // 2 SKS, IPS 3.50
+      ]);
+
+      expect(summary.availableSemesters, ['1', '2', '10']);
+
+      final perfs = summary.semesterPerformances;
+      expect(perfs.length, 3);
+      expect(perfs[0].ipsFormatted, '3.00');
+      expect(perfs[0].ipkFormatted, '3.00');
+      expect(perfs[1].ipsFormatted, '4.00');
+      expect(perfs[1].ipkFormatted, '3.50'); // (9+12)/6 = 3.50
+      expect(perfs[2].ipsFormatted, '3.50');
+      expect(perfs[2].ipkFormatted, '3.50'); // (9+12+7)/8 = 3.50
+
+      final cumSem2 = summary.cumulativeUpToSemester('2');
+      expect(cumSem2.totalSks, 6);
+      expect(cumSem2.ipkFormatted, '3.50');
+    });
+
     test('Live MockAPI Nilai fetch for npm 12523030', () async {
       final api = NilaiApi();
       final summary = await api.fetchKhsSummary('12523030');

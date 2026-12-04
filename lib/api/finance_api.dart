@@ -24,11 +24,13 @@ class FinanceApi {
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
         if (data is List && data.isNotEmpty) {
-          return data
-              .map(
-                (item) => FinanceModel.fromJson(item as Map<String, dynamic>),
-              )
+          final parsed = data
+              .whereType<Map<String, dynamic>>()
+              .map(FinanceModel.fromJson)
+              .where((item) => !item.isDeleted)
               .toList();
+          if (cleanNpm.isEmpty) return parsed;
+          return parsed.where((item) => item.npm.trim() == cleanNpm).toList();
         }
       }
 

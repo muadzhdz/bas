@@ -27,6 +27,22 @@ void main() {
       expect(model.keterangan, equals('Biaya Pendaftaran Mahasiswa Baru'));
       expect(model.regId, equals('RG237039'));
       expect(model.formattedNominal, equals('Rp 300.000'));
+      expect(model.nomorKwitansi, equals('KW-52700'));
+      expect(model.semesterLabel, equals('Ganjil'));
+      expect(model.terbilang, equals('Tiga Ratus Ribu Rupiah'));
+      expect(model.isDeleted, isFalse);
+    });
+
+    test('FinanceModel.toTerbilang converts amounts accurately', () {
+      expect(FinanceModel.toTerbilang(0), equals('Nol'));
+      expect(
+        FinanceModel.toTerbilang(1625000),
+        equals('Satu Juta Enam Ratus Dua Puluh Lima Ribu'),
+      );
+      expect(
+        FinanceModel.toTerbilang(4500000),
+        equals('Empat Juta Lima Ratus Ribu'),
+      );
     });
 
     test('Live fetchPaymentsByNpm from MockAPI returns transactions', () async {

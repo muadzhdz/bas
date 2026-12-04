@@ -22,7 +22,8 @@ class InfoApi {
         final dynamic data = json.decode(response.body);
         if (data is List) {
           return data
-              .map((item) => InfoModel.fromJson(item as Map<String, dynamic>))
+              .whereType<Map<String, dynamic>>()
+              .map(InfoModel.fromJson)
               .toList();
         }
       }
@@ -30,5 +31,14 @@ class InfoApi {
     } catch (_) {
       return [];
     }
+  }
+
+  Future<List<InfoModel>> fetchInfoByProdi(String kodeProdi) async {
+    final normalized = kodeProdi.trim();
+    if (normalized.isEmpty) return [];
+    final items = await fetchInfo();
+    return items
+        .where((item) => item.kodeProdi.toString().trim() == normalized)
+        .toList();
   }
 }

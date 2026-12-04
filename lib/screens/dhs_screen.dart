@@ -6,6 +6,9 @@ import '../models/nilai_model.dart';
 import '../models/user_model.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
+import '../ui/apple_chrome.dart';
+import '../ui/apple_components.dart';
+import '../widgets/shimmer_loading.dart';
 
 class DhsScreen extends StatefulWidget {
   final UserModel? user;
@@ -68,14 +71,14 @@ class _DhsScreenState extends State<DhsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F3F5),
-      appBar: AppBar(
-        title: const Text('Daftar Hasil Studi (DHS)'),
+      backgroundColor: AppColors.canvas,
+      appBar: AppleGlassAppBar(
+        title: 'Daftar Hasil Studi',
         actions: [
-          IconButton(
-            onPressed: _loadDhs,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Segarkan Data',
+          AppleBarAction(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Segarkan',
+            onTap: _loadDhs,
           ),
         ],
       ),
@@ -85,39 +88,19 @@ class _DhsScreenState extends State<DhsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: AppColors.navy,
-          strokeWidth: 2.5,
-        ),
-      );
+      return const ShimmerListPlaceholder(itemCount: 5, cardHeight: 82);
     }
 
     if (_errorMessage != null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.danger,
-                size: 48,
-              ),
-              const SizedBox(height: 12),
-              Text(_errorMessage!, style: const TextStyle(fontSize: 14)),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: _loadDhs,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Coba Lagi'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.navy,
-                  foregroundColor: AppColors.white,
-                ),
-              ),
-            ],
+          padding: const EdgeInsets.all(20),
+          child: AppleEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'Gagal Memuat DHS',
+            subtitle: _errorMessage!,
+            actionLabel: 'Coba Lagi',
+            onAction: _loadDhs,
           ),
         ),
       );
@@ -125,7 +108,17 @@ class _DhsScreenState extends State<DhsScreen> {
 
     final summary = _summary;
     if (summary == null || summary.daftarNilai.isEmpty) {
-      return const Center(child: Text('Data transkrip nilai belum tersedia.'));
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: AppleEmptyState(
+            icon: Icons.description_outlined,
+            title: 'Transkrip Belum Tersedia',
+            subtitle:
+                'Data transkrip nilai belum diterbitkan oleh bagian akademik.',
+          ),
+        ),
+      );
     }
 
     final studentName = widget.user?.nama.trim().isNotEmpty == true
@@ -137,8 +130,35 @@ class _DhsScreenState extends State<DhsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       child: Column(
         children: [
-          // Lembar Dokumen Transkrip Resmi
-          _buildTranscriptDocument(studentName, studentNpm, summary),
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.pinch_rounded, size: 14, color: AppColors.navy),
+                SizedBox(width: 6),
+                Text(
+                  'Cubit layar untuk memperbesar dokumen transkrip',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          InteractiveViewer(
+            minScale: 1.0,
+            maxScale: 2.5,
+            child: _buildTranscriptDocument(studentName, studentNpm, summary),
+          ),
         ],
       ),
     );

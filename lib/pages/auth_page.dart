@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api/auth_api.dart';
 import '../api/mahasiswa_api.dart';
 import '../screens/main_shell.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
+import '../ui/apple_components.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -30,6 +32,9 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _login() async {
+    FocusScope.of(context).unfocus();
+    HapticFeedback.lightImpact();
+
     setState(() {
       _isVerifying = true;
       _errorMessage = null;
@@ -73,7 +78,6 @@ class _AuthPageState extends State<AuthPage> {
         ),
       );
     } else {
-      // Login gagal: tampilkan pesan error
       setState(() {
         _isVerifying = false;
         _errorMessage = result.message;
@@ -84,274 +88,238 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Header Brand Section dengan Logo Boash
-                _buildBrandHeader(),
-                const SizedBox(height: 32),
-
-                // Form Login Card
-                _buildFormCard(),
-
-                // Error Message Banner (Hanya muncul jika login gagal)
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 16),
-                  _buildErrorBanner(),
-                ],
-
-                const SizedBox(height: 28),
-                const Center(
-                  child: Text(
-                    'Boash Academic System',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.muted,
-                      letterSpacing: 0.3,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Apple-style Centered Brand Crest
+                  Center(
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.navy.withValues(alpha: 0.12),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/images/boash.png',
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBrandHeader() {
-    return Column(
-      children: [
-        Container(
-          width: 84,
-          height: 84,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.border),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.navy.withValues(alpha: 0.08),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Image.asset('assets/images/boash.png', fit: BoxFit.contain),
-        ),
-        const SizedBox(height: 18),
-        const Text(
-          'SISTEM INFORMASI AKADEMIK',
-          style: TextStyle(
-            fontSize: 11,
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w900,
-            color: AppColors.gold,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Boash Academic System',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w900,
-            color: AppColors.ink,
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Silakan masuk menggunakan NPM dan kata sandi Anda',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: AppColors.muted),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFormCard() {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Label NPM
-          const Text(
-            'NPM',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _usernameController,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(
-                Icons.badge_outlined,
-                color: AppColors.navy,
-                size: 20,
-              ),
-              hintText: 'Masukkan NPM',
-              hintStyle: const TextStyle(fontSize: 13, color: AppColors.muted),
-              filled: true,
-              fillColor: AppColors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.navy, width: 1.6),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Label Password
-          const Text(
-            'Password',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _passwordController,
-            obscureText: _isPasswordObscured,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(
-                Icons.lock_outline_rounded,
-                color: AppColors.navy,
-                size: 20,
-              ),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _isPasswordObscured
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: AppColors.muted,
-                  size: 20,
-                ),
-                onPressed: () =>
-                    setState(() => _isPasswordObscured = !_isPasswordObscured),
-              ),
-              hintText: 'Masukkan Password',
-              hintStyle: const TextStyle(fontSize: 13, color: AppColors.muted),
-              filled: true,
-              fillColor: AppColors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.navy, width: 1.6),
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-
-          // Tombol Login
-          ElevatedButton(
-            onPressed: _isVerifying ? null : _login,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.navy,
-              foregroundColor: AppColors.white,
-              minimumSize: const Size.fromHeight(50),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            child: _isVerifying
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: AppColors.white,
+                  const SizedBox(height: 20),
+                  const Center(
+                    child: Text(
+                      'SISTEM INFORMASI AKADEMIK',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                        color: AppColors.gold,
+                      ),
                     ),
-                  )
-                : const Text('Login'),
-          ),
-        ],
-      ),
-    );
-  }
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Boash Academic System',
+                    textAlign: TextAlign.center,
+                    style: AppText.largeTitle,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Masuk dengan NPM dan kata sandi SIAKAD Anda.',
+                    textAlign: TextAlign.center,
+                    style: AppText.body.copyWith(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 26),
 
-  Widget _buildErrorBanner() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFECACA)),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: AppColors.danger,
-            size: 22,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              _errorMessage!,
-              style: const TextStyle(
-                color: AppColors.danger,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
+                  // Clean Apple Grouped Form Card
+                  AppleCard(
+                    padding: const EdgeInsets.all(22),
+                    radius: 24,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'NPM',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDark,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        TextField(
+                          controller: _usernameController,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: AppText.tabular,
+                            color: AppColors.navyDark,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: 'Masukkan NPM',
+                            prefixIcon: Icon(
+                              Icons.badge_outlined,
+                              size: 19,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Password',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDark,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        TextField(
+                          controller: _passwordController,
+                          obscureText: _isPasswordObscured,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) {
+                            if (!_isVerifying) _login();
+                          },
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.navyDark,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Masukkan Password',
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 19,
+                              color: AppColors.navy,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _isPasswordObscured
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: AppColors.muted,
+                                size: 19,
+                              ),
+                              onPressed: () => setState(
+                                () =>
+                                    _isPasswordObscured = !_isPasswordObscured,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        ElevatedButton(
+                          onPressed: _isVerifying ? null : _login,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.navy,
+                            foregroundColor: AppColors.white,
+                            disabledBackgroundColor: AppColors.navy.withValues(
+                              alpha: 0.6,
+                            ),
+                            minimumSize: const Size.fromHeight(50),
+                            elevation: 0,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                          child: _isVerifying
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AppColors.white,
+                                  ),
+                                )
+                              : const Text('Login'),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  AnimatedSwitcher(
+                    duration: AppMotion.normal,
+                    child: _errorMessage == null
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.dangerSoft,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.dangerBorder,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline_rounded,
+                                    size: 19,
+                                    color: AppColors.danger,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      _errorMessage!,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.danger,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                  ),
+
+                  const SizedBox(height: 26),
+                  const Center(
+                    child: Text(
+                      'Universitas Boash • Portal Akademik Mahasiswa',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.subtle,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

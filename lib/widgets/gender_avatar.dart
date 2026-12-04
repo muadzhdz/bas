@@ -11,18 +11,16 @@ class GenderAvatar extends StatelessWidget {
   const GenderAvatar({
     super.key,
     required this.isFemale,
-    this.size = 60,
+    this.size = 56,
     this.showBorder = true,
     this.borderColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final borderCol = borderColor ?? AppColors.gold;
-
     final List<Color> gradientColors = isFemale
-        ? const [Color(0xFF831843), Color(0xFFBE185D)]
-        : const [Color(0xFF0F172A), Color(0xFF1E3A8A)];
+        ? const [Color(0xFF9D174D), Color(0xFFDB2777)]
+        : const [AppColors.navy, Color(0xFF2563EB)];
 
     final IconData avatarIcon = isFemale
         ? Icons.face_3_rounded
@@ -31,47 +29,26 @@ class GenderAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: showBorder ? const EdgeInsets.all(2.5) : EdgeInsets.zero,
       decoration: BoxDecoration(
-        color: showBorder ? borderCol : Colors.transparent,
-        borderRadius: BorderRadius.circular(size * 0.32),
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: gradientColors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: showBorder
+            ? Border.all(color: borderColor ?? AppColors.gold, width: 1.8)
+            : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
+            color: AppColors.navy.withValues(alpha: 0.14),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.28),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: gradientColors,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                top: -size * 0.15,
-                right: -size * 0.15,
-                child: Container(
-                  width: size * 0.6,
-                  height: size * 0.6,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Icon(avatarIcon, size: size * 0.62, color: AppColors.white),
-            ],
-          ),
-        ),
+      child: Center(
+        child: Icon(avatarIcon, size: size * 0.56, color: AppColors.white),
       ),
     );
   }

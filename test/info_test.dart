@@ -28,6 +28,34 @@ void main() {
       expect(jsonOut['kd_progstudi'], equals(97));
     });
 
+    test('InfoModel.fromJson sanitizes NaN without inventing fake content', () {
+      final jsonMap = {
+        'id_informasi': '1',
+        'kd_progstudi': 2,
+        'judul_informasi': 'Informasi Seputar Kampus',
+        'isi_informasi': 'isi informasi',
+        'tgl_posting_informasi': null,
+        'informasi_dari': 'informasi_dari NaN',
+      };
+
+      final model = InfoModel.fromJson(jsonMap);
+      expect(model.kodeProdi, equals(2));
+      expect(model.judul, equals('Informasi Seputar Kampus'));
+      expect(model.isi, equals('isi informasi'));
+      expect(model.sumber, equals('Program Studi'));
+      expect(model.tanggalPosting, isNull);
+    });
+
+    test('Live fetchInfoByProdi only returns matching prodi code', () async {
+      final api = InfoApi();
+      final list = await api.fetchInfoByProdi('2');
+
+      expect(list, isA<List<InfoModel>>());
+      for (final item in list) {
+        expect(item.kodeProdi, equals(2));
+      }
+    });
+
     test('Live fetchInfo from MockAPI returns list of info', () async {
       final api = InfoApi();
       final list = await api.fetchInfo();

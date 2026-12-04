@@ -24,10 +24,12 @@ class NilaiApi {
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
         if (data is List) {
-          return data
+          final parsed = data
               .whereType<Map<String, dynamic>>()
               .map(NilaiModel.fromJson)
               .toList();
+          if (cleanNpm.isEmpty) return parsed;
+          return parsed.where((item) => item.npm.trim() == cleanNpm).toList();
         }
       }
       return [];

@@ -57,9 +57,11 @@ class SessionService {
     }
   }
 
-  static Future<String> getProdiCode() async {
+  static Future<String?> getProdiCode() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_prodiKey) ?? '2';
+    final code = prefs.getString(_prodiKey)?.trim();
+    if (code == null || code.isEmpty) return null;
+    return code;
   }
 
   static Future<void> saveSetting(SettingModel setting) async {

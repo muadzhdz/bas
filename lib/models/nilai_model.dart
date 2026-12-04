@@ -120,6 +120,41 @@ class NilaiModel {
   }
 }
 
+class SemesterPerformance {
+  final String semester;
+  final String tahunAkademik;
+  final int jumlahMatkul;
+  final int sksSemester;
+  final double mutuSemester;
+  final double ips;
+  final int sksKumulatif;
+  final double mutuKumulatif;
+  final double ipkKumulatif;
+
+  const SemesterPerformance({
+    required this.semester,
+    required this.tahunAkademik,
+    required this.jumlahMatkul,
+    required this.sksSemester,
+    required this.mutuSemester,
+    required this.ips,
+    required this.sksKumulatif,
+    required this.mutuKumulatif,
+    required this.ipkKumulatif,
+  });
+
+  String get ipsFormatted => ips.toStringAsFixed(2);
+  String get ipkFormatted => ipkKumulatif.toStringAsFixed(2);
+
+  String get predikatIpk {
+    if (sksKumulatif == 0) return '-';
+    if (ipkKumulatif >= 3.50) return 'Sangat Memuaskan';
+    if (ipkKumulatif >= 3.00) return 'Memuaskan';
+    if (ipkKumulatif >= 2.50) return 'Cukup';
+    return 'Perlu Pembinaan';
+  }
+}
+
 class KhsSummary {
   final List<NilaiModel> daftarNilai;
 
@@ -134,7 +169,11 @@ class KhsSummary {
     return totalMutu / totalSks;
   }
 
+  double get ipk => ips;
+
   String get ipsFormatted => ips.toStringAsFixed(2);
+
+  String get ipkFormatted => ipk.toStringAsFixed(2);
 
   String get predikat {
     if (daftarNilai.isEmpty || totalSks == 0) return '-';
@@ -151,13 +190,20 @@ class KhsSummary {
   String get semester =>
       daftarNilai.isNotEmpty ? daftarNilai.first.semester : '-';
 
+  static int _compareSemester(String a, String b) {
+    final ia = int.tryParse(a.trim());
+    final ib = int.tryParse(b.trim());
+    if (ia != null && ib != null) return ia.compareTo(ib);
+    return a.trim().compareTo(b.trim());
+  }
+
   List<String> get availableSemesters {
     final semesters = daftarNilai
         .map((e) => e.semester.trim())
         .where((s) => s.isNotEmpty)
         .toSet()
         .toList();
-    semesters.sort();
+    semesters.sort(_compareSemester);
     return semesters;
   }
 
@@ -169,5 +215,45 @@ class KhsSummary {
         .where((n) => n.semester.trim() == targetSemester.trim())
         .toList();
     return KhsSummary(filtered);
+  }
+
+  KhsSummary cumulativeUpToSemester(String targetSemester) {
+    if (targetSemester.isEmpty || targetSemester == 'Semua') {
+      return this;
+    }
+    final filtered = daftarNilai
+        .where((n) => _compareSemester(n.semester, targetSemester) <= 0)
+        .toList();
+    return KhsSummary(filtered);
+  }
+
+  List<SemesterPerformance> get semesterPerformances {
+    final semesters = availableSemesters;
+    final result = <SemesterPerformance>[];
+    int cumSks = 0;
+    double cumMutu = 0.0;
+
+    for (final sem in semesters) {
+      final semSummary = filterBySemester(sem);
+      cumSks += semSummary.totalSks;
+      cumMutu += semSummary.totalMutu;
+      final ipkKumulatif = cumSks > 0 ? cumMutu / cumSks : 0.0;
+
+      result.add(
+        SemesterPerformance(
+          semester: sem,
+          tahunAkademik: semSummary.thnAkademik,
+          jumlahMatkul: semSummary.daftarNilai.length,
+          sksSemester: semSummary.totalSks,
+          mutuSemester: semSummary.totalMutu,
+          ips: semSummary.ips,
+          sksKumulatif: cumSks,
+          mutuKumulatif: cumMutu,
+          ipkKumulatif: ipkKumulatif,
+        ),
+      );
+    }
+
+    return result;
   }
 }
