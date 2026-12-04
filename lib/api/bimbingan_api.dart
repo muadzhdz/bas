@@ -12,7 +12,7 @@ class BimbinganApi {
 
   BimbinganApi({http.Client? client}) : _client = client ?? http.Client();
 
-  Future<BimbinganModel?> fetchBimbinganByNpm(String npm) async {
+  Future<List<BimbinganModel>> fetchBimbinganListByNpm(String npm) async {
     final cleanNpm = npm.trim();
     final url = cleanNpm.isNotEmpty ? '$baseUrl?npm=$cleanNpm' : baseUrl;
 
@@ -24,28 +24,23 @@ class BimbinganApi {
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
         if (data is List && data.isNotEmpty) {
-          return BimbinganModel.fromJson(data.first as Map<String, dynamic>);
+          final parsed = data
+              .whereType<Map<String, dynamic>>()
+              .map(BimbinganModel.fromJson)
+              .toList();
+          if (cleanNpm.isEmpty) return parsed;
+          return parsed.where((item) => item.npm.trim() == cleanNpm).toList();
         }
       }
 
-      if (cleanNpm != '12523030') {
-        final fallbackResponse = await _client
-            .get(Uri.parse('$baseUrl?npm=12523030'))
-            .timeout(const Duration(seconds: 15));
-
-        if (fallbackResponse.statusCode == 200) {
-          final dynamic fallbackData = json.decode(fallbackResponse.body);
-          if (fallbackData is List && fallbackData.isNotEmpty) {
-            return BimbinganModel.fromJson(
-              fallbackData.first as Map<String, dynamic>,
-            );
-          }
-        }
-      }
-
-      return null;
+      return [];
     } catch (_) {
-      return null;
+      return [];
     }
+  }
+
+  Future<BimbinganModel?> fetchBimbinganByNpm(String npm) async {
+    final list = await fetchBimbinganListByNpm(npm);
+    return list.isNotEmpty ? list.first : null;
   }
 }

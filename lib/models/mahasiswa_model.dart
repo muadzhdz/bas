@@ -65,7 +65,8 @@ class MahasiswaModel {
       case '4':
         return 'Bisnis Digital';
       default:
-        return 'Teknologi Rekayasa Multimedia';
+        final code = kdProgstudi.trim();
+        return code.isEmpty ? '-' : 'Prodi $code';
     }
   }
 
@@ -81,7 +82,8 @@ class MahasiswaModel {
       case '6':
         return 'S1 / Sarjana';
       default:
-        return 'D4 / Sarjana Terapan';
+        final code = kdJenjang.trim();
+        return code.isEmpty ? '-' : 'Jenjang $code';
     }
   }
 

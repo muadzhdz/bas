@@ -24,30 +24,23 @@ class SertifikatApi {
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
         if (data is List && data.isNotEmpty) {
-          return data
-              .map(
-                (item) =>
-                    SertifikatModel.fromJson(item as Map<String, dynamic>),
-              )
+          var parsed = data
+              .whereType<Map<String, dynamic>>()
+              .map(SertifikatModel.fromJson)
               .toList();
-        }
-      }
-
-      if (cleanNpm != '12523030') {
-        final fallbackResponse = await _client
-            .get(Uri.parse('$baseUrl?npm=12523030'))
-            .timeout(const Duration(seconds: 15));
-
-        if (fallbackResponse.statusCode == 200) {
-          final dynamic fallbackData = json.decode(fallbackResponse.body);
-          if (fallbackData is List && fallbackData.isNotEmpty) {
-            return fallbackData
-                .map(
-                  (item) =>
-                      SertifikatModel.fromJson(item as Map<String, dynamic>),
-                )
+          if (cleanNpm.isNotEmpty) {
+            parsed = parsed
+                .where((item) => item.npm.trim() == cleanNpm)
                 .toList();
           }
+          parsed.sort((a, b) {
+            final uploadCmp = b.tanggalUpload.compareTo(a.tanggalUpload);
+            if (uploadCmp != 0) return uploadCmp;
+            final idA = int.tryParse(a.id) ?? 0;
+            final idB = int.tryParse(b.id) ?? 0;
+            return idB.compareTo(idA);
+          });
+          return parsed;
         }
       }
 

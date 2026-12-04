@@ -77,4 +77,11 @@ class BimbinganModel {
 
   bool get isProposalApproved => statusProposal == 1;
   bool get isTugasAkhirCompleted => statusTugasAkhir == 1;
+
+  bool get hasSkProposal => isProposalApproved && skProposal.trim().isNotEmpty;
+  bool get hasSkTugasAkhir =>
+      isTugasAkhirCompleted && skTugasAkhir.trim().isNotEmpty;
+
+  String get judulTugasAkhirDisplay =>
+      tugasAkhir.trim().isNotEmpty ? tugasAkhir.trim() : judul.trim();
 }

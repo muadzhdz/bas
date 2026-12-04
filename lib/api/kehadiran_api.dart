@@ -32,24 +32,6 @@ class KehadiranApi {
         }
       }
 
-      if (cleanId != '12523030') {
-        final fallbackResponse = await _client
-            .get(Uri.parse('$baseUrl?userid=12523030'))
-            .timeout(const Duration(seconds: 15));
-
-        if (fallbackResponse.statusCode == 200) {
-          final dynamic fallbackData = json.decode(fallbackResponse.body);
-          if (fallbackData is List && fallbackData.isNotEmpty) {
-            return fallbackData
-                .map(
-                  (item) =>
-                      KehadiranModel.fromJson(item as Map<String, dynamic>),
-                )
-                .toList();
-          }
-        }
-      }
-
       return [];
     } catch (_) {
       return [];

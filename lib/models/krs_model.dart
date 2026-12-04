@@ -92,89 +92,15 @@ class KrsModel {
     }
   }
 
-  String get namaMatkul {
-    switch (kdMatkul.toUpperCase()) {
-      case 'GC327':
-        return 'Pemrograman Perangkat Bergerak';
-      case 'GC311':
-        return 'Animasi & Pemodelan 3D';
-      case 'GC319':
-        return 'Rekayasa Multimedia Terapan';
-      case 'GC302':
-        return 'Sistem Basis Data Terdistribusi';
-      case 'GC330':
-        return 'Pemrograman Berorientasi Objek';
-      case 'GC333':
-        return 'Jaringan Komputer & Cloud';
-      case 'GC334':
-        return 'Desain Pengalaman Pengguna (UI/UX)';
-      case 'GC335':
-        return 'Pemrograman Web Lanjut';
-      case 'GC336':
-        return 'Etika Profesi & Komunikasi';
-      default:
-        return 'Mata Kuliah $kdMatkul';
-    }
-  }
+  // Data nama/SKS/jadwal/dosen tidak tersedia dari kontrak_mk API.
+  // Tampilkan nilai apa adanya dari API; hindari hardcoded mapping.
+  String get namaMatkul => kdMatkul;
 
-  int get sks {
-    switch (kdMatkul.toUpperCase()) {
-      case 'GC336':
-        return 2;
-      default:
-        return 3;
-    }
-  }
+  int? get sks => null;
 
-  String get jadwal {
-    switch (kdMatkul.toUpperCase()) {
-      case 'GC327':
-        return 'Senin, 08:00 - 10:30 (R. Lab Mobile)';
-      case 'GC311':
-        return 'Selasa, 10:00 - 12:30 (R. Lab Studio)';
-      case 'GC319':
-        return 'Rabu, 13:00 - 15:30 (R. 302)';
-      case 'GC302':
-        return 'Kamis, 08:00 - 10:30 (R. Lab Basis Data)';
-      case 'GC330':
-        return 'Senin, 10:30 - 13:00 (R. Lab 1)';
-      case 'GC333':
-        return 'Kamis, 10:30 - 13:00 (R. Lab Net)';
-      case 'GC334':
-        return 'Jumat, 09:00 - 11:30 (R. 204)';
-      case 'GC335':
-        return 'Kamis, 13:30 - 16:00 (R. Lab 2)';
-      case 'GC336':
-        return 'Rabu, 10:00 - 11:40 (R. 101)';
-      default:
-        return 'Sesuai Jadwal Perkuliahan';
-    }
-  }
+  String get jadwal => '-';
 
-  String get dosen {
-    switch (kdMatkul.toUpperCase()) {
-      case 'GC327':
-        return 'LU0512';
-      case 'GC311':
-        return 'AT2047';
-      case 'GC319':
-        return 'RM0311';
-      case 'GC302':
-        return 'AT1003';
-      case 'GC330':
-        return 'LU0512';
-      case 'GC333':
-        return 'NW0124';
-      case 'GC334':
-        return 'UX0981';
-      case 'GC335':
-        return 'WB0452';
-      case 'GC336':
-        return 'ET0219';
-      default:
-        return 'Dosen Pengampu';
-    }
-  }
+  String get dosen => '-';
 
   factory KrsModel.fromJson(Map<String, dynamic> json) {
     return KrsModel(
@@ -204,52 +130,4 @@ class KrsModel {
       'status': status,
     };
   }
-}
-
-class MatkulCatalogItem {
-  final String kode;
-  final String nama;
-  final int sks;
-
-  const MatkulCatalogItem({
-    required this.kode,
-    required this.nama,
-    required this.sks,
-  });
-
-  static const List<MatkulCatalogItem> catalog = [
-    MatkulCatalogItem(
-      kode: 'GC327',
-      nama: 'Pemrograman Perangkat Bergerak',
-      sks: 3,
-    ),
-    MatkulCatalogItem(kode: 'GC311', nama: 'Animasi & Pemodelan 3D', sks: 3),
-    MatkulCatalogItem(
-      kode: 'GC319',
-      nama: 'Rekayasa Multimedia Terapan',
-      sks: 3,
-    ),
-    MatkulCatalogItem(
-      kode: 'GC302',
-      nama: 'Sistem Basis Data Terdistribusi',
-      sks: 3,
-    ),
-    MatkulCatalogItem(
-      kode: 'GC330',
-      nama: 'Pemrograman Berorientasi Objek',
-      sks: 3,
-    ),
-    MatkulCatalogItem(kode: 'GC333', nama: 'Jaringan Komputer & Cloud', sks: 3),
-    MatkulCatalogItem(
-      kode: 'GC334',
-      nama: 'Desain Pengalaman Pengguna (UI/UX)',
-      sks: 3,
-    ),
-    MatkulCatalogItem(kode: 'GC335', nama: 'Pemrograman Web Lanjut', sks: 3),
-    MatkulCatalogItem(
-      kode: 'GC336',
-      nama: 'Etika Profesi & Komunikasi',
-      sks: 2,
-    ),
-  ];
 }

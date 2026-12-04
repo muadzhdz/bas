@@ -38,6 +38,41 @@ void main() {
     });
 
     test(
+      'SertifikatModel handles numeric status and base64/url media detection',
+      () {
+        final pendingZero = SertifikatModel.fromJson({
+          'id_sertifikat': '11',
+          'npm': '12523030',
+          'nama_sertifikat': 'Tes',
+          'status_verifikasi': '0',
+          'file_sertifikat': 'https://images.unsplash.com/photo-123',
+        });
+        expect(pendingZero.isPending, isTrue);
+        expect(pendingZero.isVerified, isFalse);
+        expect(pendingZero.statusLabel, equals('Menunggu Verifikasi'));
+        expect(pendingZero.isNetworkImageUrl, isTrue);
+
+        final driveLink = SertifikatModel.fromJson({
+          'id_sertifikat': '3',
+          'npm': '12523030',
+          'nama_sertifikat': 'Drive',
+          'status_verifikasi': '1',
+          'file_sertifikat': 'https://drive.google.com/file/d/abc/view',
+        });
+        expect(driveLink.isVerified, isTrue);
+        expect(driveLink.isNetworkImageUrl, isFalse);
+
+        final base64Item = SertifikatModel.fromJson({
+          'id_sertifikat': '2',
+          'npm': '12523030',
+          'nama_sertifikat': 'Img',
+          'file_sertifikat': 'data:image/png;base64,iVBORw0KGgo=',
+        });
+        expect(base64Item.decodedBase64Image, isNotNull);
+      },
+    );
+
+    test(
       'Live fetchSertifikatByNpm from MockAPI returns certificates',
       () async {
         final api = SertifikatApi();

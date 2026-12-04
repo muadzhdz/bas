@@ -24,28 +24,13 @@ class FinanceApi {
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
         if (data is List && data.isNotEmpty) {
-          return data
-              .map(
-                (item) => FinanceModel.fromJson(item as Map<String, dynamic>),
-              )
+          final parsed = data
+              .whereType<Map<String, dynamic>>()
+              .map(FinanceModel.fromJson)
+              .where((item) => !item.isDeleted)
               .toList();
-        }
-      }
-
-      if (cleanNpm != '12523030') {
-        final fallbackResponse = await _client
-            .get(Uri.parse('$baseUrl?npm=12523030'))
-            .timeout(const Duration(seconds: 15));
-
-        if (fallbackResponse.statusCode == 200) {
-          final dynamic fallbackData = json.decode(fallbackResponse.body);
-          if (fallbackData is List && fallbackData.isNotEmpty) {
-            return fallbackData
-                .map(
-                  (item) => FinanceModel.fromJson(item as Map<String, dynamic>),
-                )
-                .toList();
-          }
+          if (cleanNpm.isEmpty) return parsed;
+          return parsed.where((item) => item.npm.trim() == cleanNpm).toList();
         }
       }
 

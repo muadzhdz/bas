@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 class SertifikatModel {
   final String id;
   final String npm;
@@ -78,22 +81,71 @@ class SertifikatModel {
   }
 
   bool get isVerified {
-    final lower = statusVerifikasi.toLowerCase();
-    return lower.contains('terverifikasi') ||
+    final lower = statusVerifikasi.toLowerCase().trim();
+    return lower == '1' ||
+        lower.contains('terverifikasi') ||
         lower.contains('verified') ||
         lower.contains('disetujui');
   }
 
+  bool get isRejected {
+    final lower = statusVerifikasi.toLowerCase().trim();
+    return lower.contains('ditolak') || lower.contains('rejected');
+  }
+
   bool get isPending {
-    final lower = statusVerifikasi.toLowerCase();
-    return lower.contains('menunggu') ||
+    if (isVerified || isRejected) return false;
+    final lower = statusVerifikasi.toLowerCase().trim();
+    return lower == '0' ||
+        lower.contains('menunggu') ||
         lower.contains('pending') ||
-        lower.isEmpty;
+        lower.isEmpty ||
+        lower.startsWith('status_verifikasi');
+  }
+
+  String get statusLabel {
+    if (isVerified) return 'Terverifikasi';
+    if (isRejected) return 'Ditolak';
+    if (isPending) return 'Menunggu Verifikasi';
+    return statusVerifikasi;
+  }
+
+  Uint8List? get decodedBase64Image {
+    final raw = file.trim();
+    if (!raw.startsWith('data:image/')) return null;
+    final commaIdx = raw.indexOf(',');
+    if (commaIdx < 0 || commaIdx + 1 >= raw.length) return null;
+    try {
+      return base64Decode(raw.substring(commaIdx + 1));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool get isNetworkImageUrl {
+    final raw = file.trim();
+    if (!(raw.startsWith('http://') || raw.startsWith('https://'))) {
+      return false;
+    }
+    final lower = raw.toLowerCase();
+    if (lower.contains('localhost') || lower.contains('127.0.0.1')) {
+      return false;
+    }
+    if (lower.contains('drive.google.com/file/')) {
+      return false;
+    }
+    return true;
   }
 
   String get formattedDate {
     if (tanggalSertifikat <= 0) return '-';
     final date = DateTime.fromMillisecondsSinceEpoch(tanggalSertifikat * 1000);
+    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  }
+
+  String get formattedUploadDate {
+    if (tanggalUpload <= 0) return formattedDate;
+    final date = DateTime.fromMillisecondsSinceEpoch(tanggalUpload * 1000);
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 }

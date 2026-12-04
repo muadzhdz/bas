@@ -31,10 +31,23 @@ void main() {
       expect(model.nipDosen, equals('198503152010011001'));
       expect(model.isProposalApproved, isTrue);
       expect(model.isTugasAkhirCompleted, isFalse);
+      expect(model.hasSkProposal, isTrue);
+      // Status tugas akhir = 0 -> SK Tugas Akhir tidak boleh dikeluarkan
+      expect(model.hasSkTugasAkhir, isFalse);
 
       final jsonOut = model.toJson();
       expect(jsonOut['sk_proposal'], equals('SK/PROPOSAL/001/2026'));
       expect(jsonOut['status_proposal'], equals(1));
+    });
+
+    test('Live fetchBimbinganListByNpm filters strictly by NPM', () async {
+      final api = BimbinganApi();
+      final list = await api.fetchBimbinganListByNpm('12523030');
+
+      expect(list, isNotEmpty);
+      for (final item in list) {
+        expect(item.npm, equals('12523030'));
+      }
     });
 
     test(

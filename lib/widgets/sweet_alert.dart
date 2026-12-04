@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../ui/apple_components.dart';
 
+/// Modal alert & konfirmasi bergaya Apple iOS dengan palet BAS Navy & Gold.
 class SweetAlert {
   SweetAlert._();
 
-  // Menampilkan modal sukses bergaya SweetAlert2 dengan auto-close
   static Future<void> success({
     required BuildContext context,
     required String title,
@@ -15,297 +16,218 @@ class SweetAlert {
     Duration autoCloseDuration = const Duration(milliseconds: 1800),
   }) async {
     Timer? timer;
-    await showDialog(
+    await showGeneralDialog(
       context: context,
       barrierDismissible: true,
-      builder: (dialogContext) {
-        timer = Timer(autoCloseDuration, () {
+      barrierLabel: 'Dismiss',
+      barrierColor: AppColors.navyDark.withValues(alpha: 0.36),
+      transitionDuration: AppMotion.normal,
+      pageBuilder: (dialogContext, _, _) {
+        timer ??= Timer(autoCloseDuration, () {
           if (Navigator.canPop(dialogContext)) {
             Navigator.pop(dialogContext);
           }
         });
-
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Animated Checkmark Icon
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFF86EFAC),
-                      width: 3,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.check_rounded,
-                      color: Color(0xFF16A34A),
-                      size: 42,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        return _AppleAlertCard(
+          icon: Icons.check_rounded,
+          iconColor: AppColors.success,
+          iconBg: AppColors.successSoft,
+          title: title,
+          message: message,
         );
       },
+      transitionBuilder: (_, animation, _, child) =>
+          _appleDialogTransition(animation, child),
     );
     timer?.cancel();
   }
 
-  // Menampilkan modal error bergaya SweetAlert2 dengan tombol aksi
   static Future<void> error({
     required BuildContext context,
     required String title,
     required String message,
-    String buttonText = 'Coba Lagi',
+    String buttonText = 'Mengerti',
   }) async {
-    await showDialog(
+    await showGeneralDialog(
       context: context,
       barrierDismissible: true,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+      barrierLabel: 'Dismiss',
+      barrierColor: AppColors.navyDark.withValues(alpha: 0.38),
+      transitionDuration: AppMotion.normal,
+      pageBuilder: (dialogContext, _, _) {
+        return _AppleAlertCard(
+          icon: Icons.priority_high_rounded,
+          iconColor: AppColors.danger,
+          iconBg: AppColors.dangerSoft,
+          title: title,
+          message: message,
+          actions: [
+            AppleButton(
+              label: buttonText,
+              style: AppleButtonStyle.filled,
+              height: 44,
+              capsule: true,
+              onPressed: () => Navigator.pop(dialogContext),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFFCA5A5),
-                      width: 3,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.close_rounded,
-                      color: AppColors.danger,
-                      size: 42,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: AppColors.muted,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.navy,
-                    foregroundColor: AppColors.white,
-                    minimumSize: const Size.fromHeight(44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    buttonText,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
         );
       },
+      transitionBuilder: (_, animation, _, child) =>
+          _appleDialogTransition(animation, child),
     );
   }
 
-  // Menampilkan modal konfirmasi bergaya SweetAlert2 (misal untuk Logout)
   static Future<bool> confirm({
     required BuildContext context,
     required String title,
     required String message,
-    String confirmText = 'Ya, Keluar',
+    String confirmText = 'Ya, Lanjutkan',
     String cancelText = 'Batal',
     bool isDestructive = true,
   }) async {
-    final result = await showDialog<bool>(
+    final result = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: true,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+      barrierLabel: 'Dismiss',
+      barrierColor: AppColors.navyDark.withValues(alpha: 0.38),
+      transitionDuration: AppMotion.normal,
+      pageBuilder: (dialogContext, _, _) {
+        return _AppleAlertCard(
+          icon: isDestructive
+              ? Icons.logout_rounded
+              : Icons.help_outline_rounded,
+          iconColor: isDestructive ? AppColors.danger : AppColors.navy,
+          iconBg: isDestructive ? AppColors.dangerSoft : AppColors.navySoft,
+          title: title,
+          message: message,
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: AppleButton(
+                    label: cancelText,
+                    style: AppleButtonStyle.tinted,
+                    height: 44,
+                    capsule: true,
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AppleButton(
+                    label: confirmText,
+                    style: isDestructive
+                        ? AppleButtonStyle.destructive
+                        : AppleButtonStyle.filled,
+                    height: 44,
+                    capsule: true,
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+      transitionBuilder: (_, animation, _, child) =>
+          _appleDialogTransition(animation, child),
+    );
+    return result ?? false;
+  }
+
+  static Widget _appleDialogTransition(
+    Animation<double> animation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(parent: animation, curve: AppMotion.easeOut);
+    return FadeTransition(
+      opacity: curved,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _AppleAlertCard extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final String title;
+  final String message;
+  final List<Widget>? actions;
+
+  const _AppleAlertCard({
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.title,
+    required this.message,
+    this.actions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Material(
+          color: Colors.transparent,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: AppColors.white,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(26),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
+                  color: AppColors.navyDark.withValues(alpha: 0.22),
+                  blurRadius: 34,
+                  offset: const Offset(0, 14),
                 ),
               ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Warning / Question Icon
                 Container(
-                  width: 68,
-                  height: 68,
+                  width: 54,
+                  height: 54,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
+                    color: iconBg,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFFDE68A),
-                      width: 3,
-                    ),
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.logout_rounded,
-                      color: Color(0xFFD97706),
-                      size: 34,
-                    ),
-                  ),
+                  child: Icon(icon, color: iconColor, size: 26),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Text(
                   title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: AppColors.navyDark,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
+                  style: AppText.body.copyWith(
+                    fontSize: 13.5,
                     color: AppColors.muted,
                   ),
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(dialogContext, false),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.ink,
-                          side: const BorderSide(color: AppColors.border),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          cancelText,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(dialogContext, true),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: isDestructive
-                              ? AppColors.danger
-                              : AppColors.navy,
-                          foregroundColor: AppColors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          confirmText,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                if (actions != null && actions!.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  ...actions!,
+                ],
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
-    return result ?? false;
   }
 }
