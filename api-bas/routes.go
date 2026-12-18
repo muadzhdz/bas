@@ -43,6 +43,52 @@ func withMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+func registerTableRoutes(mux *http.ServeMux, spec *controllers.TableSpec) {
+	basePath := "/" + spec.Name
+	itemPath := basePath + "/"
+
+	mux.HandleFunc(basePath, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			spec.HandleList(w, r)
+		case http.MethodPost:
+			spec.HandleCreate(w, r)
+		default:
+			w.Header().Set("Allow", "GET, POST")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{
+				"status":  false,
+				"message": "Method tidak diizinkan",
+			})
+		}
+	})
+
+	mux.HandleFunc(itemPath, func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimPrefix(r.URL.Path, itemPath)
+		if id == "" || strings.Contains(id, "/") {
+			writeJSON(w, http.StatusBadRequest, map[string]interface{}{
+				"status":  false,
+				"message": "ID tidak valid",
+			})
+			return
+		}
+
+		switch r.Method {
+		case http.MethodGet:
+			spec.HandleGetByID(w, r)
+		case http.MethodPut:
+			spec.HandleUpdate(w, r)
+		case http.MethodDelete:
+			spec.HandleDelete(w, r)
+		default:
+			w.Header().Set("Allow", "GET, PUT, DELETE")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{
+				"status":  false,
+				"message": "Method tidak diizinkan",
+			})
+		}
+	})
+}
+
 func NewRouter() http.Handler {
 	mux := http.NewServeMux()
 
@@ -74,6 +120,19 @@ func NewRouter() http.Handler {
 		})
 	})
 
+	mux.HandleFunc("/auth/login", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{
+				"status":  false,
+				"message": "Method tidak diizinkan",
+			})
+			return
+		}
+		controllers.AuthLogin(w, r)
+	})
+
+	// Dedicated typed controller for program_studi
 	mux.HandleFunc("/program_studi", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -115,6 +174,14 @@ func NewRouter() http.Handler {
 			})
 		}
 	})
+
+	// Schema-driven CRUD endpoints for the remaining 16 tables
+	for _, spec := range controllers.AllTables {
+		if spec.Name == "program_studi" {
+			continue
+		}
+		registerTableRoutes(mux, spec)
+	}
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]interface{}{
