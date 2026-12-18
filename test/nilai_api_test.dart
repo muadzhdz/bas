@@ -1,6 +1,10 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'dart:convert';
+
 import 'package:bas/api/nilai_api.dart';
 import 'package:bas/models/nilai_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   group('NilaiModel and NilaiApi Unit Tests', () {
@@ -156,11 +160,38 @@ void main() {
       expect(cumSem2.ipkFormatted, '3.50');
     });
 
-    test('Live MockAPI Nilai fetch for npm 12523030', () async {
-      final api = NilaiApi();
+    test('fetchKhsSummary computes GPA offline from mock response', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {
+              'id': 1,
+              'kd_matkul': 'MK1',
+              'npm': '12523030',
+              'hm': 'A',
+              'am': 4.0,
+              'mutu': 12.0,
+              'thn_akademik': '2023/2024',
+              'semester': '1',
+            },
+            {
+              'id': 2,
+              'kd_matkul': 'MK2',
+              'npm': '12523030',
+              'hm': 'B-',
+              'am': 2.5,
+              'mutu': 7.5,
+              'thn_akademik': '2023/2024',
+              'semester': '1',
+            },
+          ]),
+          200,
+        ),
+      );
+
+      final api = NilaiApi(client: mockClient);
       final summary = await api.fetchKhsSummary('12523030');
 
-      expect(summary.daftarNilai.isNotEmpty, true);
       expect(summary.daftarNilai.length, 2);
       expect(summary.totalSks, 6);
       expect(summary.ipsFormatted, '3.25');

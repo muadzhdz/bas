@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:bas/api/bimbingan_api.dart';
 import 'package:bas/models/bimbingan_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   group('BimbinganModel and BimbinganApi Unit Tests', () {
@@ -40,26 +44,41 @@ void main() {
       expect(jsonOut['status_proposal'], equals(1));
     });
 
-    test('Live fetchBimbinganListByNpm filters strictly by NPM', () async {
-      final api = BimbinganApi();
+    test('fetchBimbinganListByNpm filters strictly by NPM offline', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {'npm': '12523030', 'judul': 'Judul A', 'nip': '1001'},
+            {'npm': '99999999', 'judul': 'Judul B', 'nip': '1002'},
+          ]),
+          200,
+        ),
+      );
+
+      final api = BimbinganApi(client: mockClient);
       final list = await api.fetchBimbinganListByNpm('12523030');
 
-      expect(list, isNotEmpty);
-      for (final item in list) {
-        expect(item.npm, equals('12523030'));
-      }
+      expect(list.length, 1);
+      expect(list.first.npm, equals('12523030'));
+      expect(list.first.judul, equals('Judul A'));
     });
 
-    test(
-      'Live fetchBimbinganByNpm from MockAPI returns bimbingan data',
-      () async {
-        final api = BimbinganApi();
-        final data = await api.fetchBimbinganByNpm('12523030');
+    test('fetchBimbinganByNpm returns first matching record', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {'npm': '12523030', 'judul': 'Judul A', 'nip': '1001'},
+          ]),
+          200,
+        ),
+      );
 
-        expect(data, isNotNull);
-        expect(data!.judul.isNotEmpty, isTrue);
-        expect(data.nipDosen.isNotEmpty, isTrue);
-      },
-    );
+      final api = BimbinganApi(client: mockClient);
+      final data = await api.fetchBimbinganByNpm('12523030');
+
+      expect(data, isNotNull);
+      expect(data!.judul, equals('Judul A'));
+      expect(data.nipDosen, equals('1001'));
+    });
   });
 }
