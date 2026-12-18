@@ -46,3 +46,22 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Backup files
+*.bak
+
+# Android release signing
+*.jks
+*.keystore
+android/key.properties
+
+# Go backend (api-bas) build artifacts
+api-bas/api-bas
+api-bas/bin/
+api-bas/*.out
+api-bas/*.test
