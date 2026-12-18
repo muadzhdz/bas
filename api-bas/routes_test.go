@@ -60,3 +60,29 @@ func TestRouterErrorsAreJSON(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenAPIAndSwaggerDocs(t *testing.T) {
+	router := NewRouter()
+
+	req := httptest.NewRequest(http.MethodGet, "/openapi.json", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for /openapi.json, got %d", rec.Code)
+	}
+	var spec map[string]interface{}
+	if err := json.NewDecoder(rec.Body).Decode(&spec); err != nil {
+		t.Fatalf("invalid OpenAPI JSON: %v", err)
+	}
+	paths, ok := spec["paths"].(map[string]interface{})
+	if !ok || len(paths) < 36 {
+		t.Fatalf("expected at least 36 paths (17 tables * 2 + health + login), got %d", len(paths))
+	}
+
+	reqDocs := httptest.NewRequest(http.MethodGet, "/docs", nil)
+	recDocs := httptest.NewRecorder()
+	router.ServeHTTP(recDocs, reqDocs)
+	if recDocs.Code != http.StatusOK {
+		t.Fatalf("expected 200 for /docs, got %d", recDocs.Code)
+	}
+}

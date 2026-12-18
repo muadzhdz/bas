@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help up down restart rebuild logs ps sh mysql test vet fmt clean
+.PHONY: help up down restart rebuild logs ps sh mysql test vet fmt smoke clean
 
 help: ## Tampilkan daftar perintah
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -39,6 +39,9 @@ vet: ## Jalankan go vet
 
 fmt: ## Format semua file Go
 	gofmt -w .
+
+smoke: ## Jalankan live CRUD smoke test untuk seluruh 17 tabel + Swagger
+	python3 scripts/smoke_test.py http://localhost:$${APP_PORT:-8085}
 
 clean: ## Hapus container + volume (DATA DB HILANG)
 	docker compose down -v
