@@ -313,7 +313,9 @@ class _KrsScreenState extends State<KrsScreen> {
                               tone: AppleToastTone.success,
                             );
                           }
-                          _loadKrs();
+                          if (mounted) {
+                            _loadKrs();
+                          }
                         } else if (context.mounted) {
                           await SweetAlert.error(
                             context: context,

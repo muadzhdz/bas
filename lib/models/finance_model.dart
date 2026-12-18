@@ -26,9 +26,11 @@ class FinanceModel {
   });
 
   factory FinanceModel.fromJson(Map<String, dynamic> json) {
-    final rawNominal = (json['npayment'] ?? '0').toString();
-    final parsedNominal =
-        int.tryParse(rawNominal.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final rawNominal = (json['npayment'] ?? '0').toString().trim();
+    final parsedDouble = double.tryParse(rawNominal.replaceAll(',', ''));
+    final parsedNominal = parsedDouble != null
+        ? parsedDouble.round()
+        : int.tryParse(rawNominal.replaceAll(RegExp(r'[^0-9-]'), '')) ?? 0;
     final rawRegId = json['reg_id']?.toString().trim();
     final cleanRegId =
         rawRegId == null || rawRegId.isEmpty || rawRegId.toLowerCase() == 'null'
@@ -82,7 +84,8 @@ class FinanceModel {
   String get nomorKwitansi => 'KW-${id > 0 ? id : '0000'}';
 
   String get formattedNominal {
-    final str = nominal.toString();
+    final isNegative = nominal < 0;
+    final str = nominal.abs().toString();
     final buffer = StringBuffer();
     int count = 0;
     for (int i = str.length - 1; i >= 0; i--) {
@@ -92,7 +95,8 @@ class FinanceModel {
         buffer.write('.');
       }
     }
-    return 'Rp ${buffer.toString().split('').reversed.join('')}';
+    final formatted = buffer.toString().split('').reversed.join('');
+    return isNegative ? '-Rp $formatted' : 'Rp $formatted';
   }
 
   String get terbilang => '${toTerbilang(nominal)} Rupiah';

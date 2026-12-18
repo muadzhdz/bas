@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/api_config.dart';
 import '../models/matkul_paket_model.dart';
 
 class MatkulPaketApi {
-  static const String baseUrl =
-      'https://6adab9277512f497b30020ef.mockapi.io/matkul_paket';
+  static const String baseUrl = ApiConfig.matkulPaketEndpoint;
 
   final http.Client _client;
 
@@ -28,9 +28,7 @@ class MatkulPaketApi {
         .replace(queryParameters: query.isEmpty ? null : query);
 
     try {
-      final response = await _client
-          .get(uri)
-          .timeout(const Duration(seconds: 15));
+      final response = await _client.get(uri).timeout(ApiConfig.defaultTimeout);
       if (response.statusCode == 200) {
         final dynamic decoded = json.decode(response.body);
         if (decoded is List) {

@@ -51,8 +51,9 @@ class _NewsScreenState extends State<NewsScreen> {
 
   void _showArticleReader(BuildContext context, NewsModel item) {
     final isi = item.isi.trim();
-    final firstChar = isi.isNotEmpty ? isi.substring(0, 1).toUpperCase() : '';
-    final restText = isi.length > 1 ? isi.substring(1) : '';
+    final chars = isi.characters;
+    final firstChar = chars.isNotEmpty ? chars.first.toUpperCase() : '';
+    final restText = chars.length > 1 ? chars.skip(1).toString() : '';
     double fontSize = 15;
 
     showModalBottomSheet(
@@ -571,8 +572,9 @@ class _NewsScreenState extends State<NewsScreen> {
 
   Widget _buildLeadStory(NewsModel item) {
     final isi = item.isi.trim();
-    final firstChar = isi.isNotEmpty ? isi.substring(0, 1).toUpperCase() : '';
-    final restText = isi.length > 1 ? isi.substring(1) : '';
+    final chars = isi.characters;
+    final firstChar = chars.isNotEmpty ? chars.first.toUpperCase() : '';
+    final restText = chars.length > 1 ? chars.skip(1).toString() : '';
 
     return InkWell(
       onTap: () => _showArticleReader(context, item),

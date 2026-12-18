@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/api_config.dart';
 import '../models/nilai_model.dart';
 
 class NilaiApi {
-  static const String baseUrl =
-      'https://6adab9277512f497b30020ef.mockapi.io/nilai';
+  static const String baseUrl = ApiConfig.nilaiEndpoint;
 
   final http.Client _client;
 
@@ -19,7 +19,7 @@ class NilaiApi {
     try {
       final response = await _client
           .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 15));
+          .timeout(ApiConfig.defaultTimeout);
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);

@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/api_config.dart';
 import '../models/krs_model.dart';
 
 class KrsApi {
-  static const String baseUrl =
-      'https://6adab9277512f497b30020ef.mockapi.io/kontrak_mk';
+  static const String baseUrl = ApiConfig.kontrakMkEndpoint;
 
   final http.Client _client;
 
@@ -31,9 +31,7 @@ class KrsApi {
         .replace(queryParameters: query.isEmpty ? null : query);
 
     try {
-      final response = await _client
-          .get(uri)
-          .timeout(const Duration(seconds: 15));
+      final response = await _client.get(uri).timeout(ApiConfig.defaultTimeout);
 
       if (response.statusCode == 200) {
         final dynamic decoded = json.decode(response.body);
@@ -76,7 +74,7 @@ class KrsApi {
             headers: {'Content-Type': 'application/json'},
             body: json.encode(payload),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(ApiConfig.defaultTimeout);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = json.decode(response.body);
@@ -91,10 +89,12 @@ class KrsApi {
   }
 
   Future<bool> deleteKrs(String id) async {
+    final cleanId = id.trim();
+    if (cleanId.isEmpty) return false;
     try {
       final response = await _client
-          .delete(Uri.parse('$baseUrl/$id'))
-          .timeout(const Duration(seconds: 15));
+          .delete(Uri.parse('$baseUrl/$cleanId'))
+          .timeout(ApiConfig.defaultTimeout);
       return response.statusCode == 200 || response.statusCode == 204;
     } catch (_) {
       return false;

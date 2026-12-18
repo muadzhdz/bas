@@ -24,7 +24,7 @@ class SweetAlert {
       transitionDuration: AppMotion.normal,
       pageBuilder: (dialogContext, _, _) {
         timer ??= Timer(autoCloseDuration, () {
-          if (Navigator.canPop(dialogContext)) {
+          if (dialogContext.mounted && Navigator.canPop(dialogContext)) {
             Navigator.pop(dialogContext);
           }
         });

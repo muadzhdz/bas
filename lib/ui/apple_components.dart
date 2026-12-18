@@ -296,6 +296,7 @@ class AppleSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
     final index = items
         .indexWhere((e) => e.$1 == selected)
         .clamp(0, items.length - 1);

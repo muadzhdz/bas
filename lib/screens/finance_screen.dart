@@ -166,7 +166,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   String _formatCurrency(int amount) {
-    final str = amount.toString();
+    final isNegative = amount < 0;
+    final str = amount.abs().toString();
     final buffer = StringBuffer();
     int count = 0;
     for (int i = str.length - 1; i >= 0; i--) {
@@ -176,7 +177,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
         buffer.write('.');
       }
     }
-    return 'Rp ${buffer.toString().split('').reversed.join('')}';
+    final formatted = buffer.toString().split('').reversed.join('');
+    return isNegative ? '-Rp $formatted' : 'Rp $formatted';
   }
 
   String get _semesterFilterLabel {
