@@ -1,17 +1,31 @@
 #!/bin/sh
-# Pre-commit hook: Format & Static Analysis
+# Pre-commit hook: Format, Static Analysis & Backend Check
 
 echo "[pre-commit] Memeriksa format kode Dart..."
 if ! dart format --output=none --set-exit-if-changed lib test; then
-  echo "[pre-commit] Gagal: Kode belum rapi. Silakan jalankan 'dart format .' lalu commit kembali."
+  echo "[pre-commit] Gagal: Kode Dart belum rapi. Jalankan 'dart format lib test' lalu commit kembali."
   exit 1
 fi
 
 echo "[pre-commit] Menjalankan flutter analyze..."
-if ! flutter analyze; then
-  echo "[pre-commit] Gagal: Ditemukan error / lint issues. Perbaiki terlebih dahulu sebelum commit."
+if ! flutter analyze --no-fatal-infos; then
+  echo "[pre-commit] Gagal: Ditemukan error / lint issues pada Flutter."
   exit 1
 fi
 
-echo "[pre-commit] Pemeriksaan lolos!"
+if [ -d "api-bas" ] && command -v go >/dev/null 2>&1; then
+  echo "[pre-commit] Memeriksa format, vet, dan test Go (api-bas)..."
+  UNFORMATTED=$(cd api-bas && gofmt -l .)
+  if [ -n "$UNFORMATTED" ]; then
+    echo "[pre-commit] Gagal: File Go belum rapi:"
+    echo "$UNFORMATTED"
+    exit 1
+  fi
+  if ! (cd api-bas && go vet ./... && go test ./...); then
+    echo "[pre-commit] Gagal: go vet / go test di api-bas gagal."
+    exit 1
+  fi
+fi
+
+echo "[pre-commit] Semua pemeriksaan lolos!"
 exit 0

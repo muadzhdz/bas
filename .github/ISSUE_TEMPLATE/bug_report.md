@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Buat laporan bug untuk membantu meningkatkan kualitas aplikasi BAS
+about: Laporkan bug pada aplikasi Flutter BAS atau backend api-bas
 title: "[BUG] "
 labels: ["bug"]
 assignees: ""
@@ -10,23 +10,19 @@ assignees: ""
 Penjelasan singkat dan jelas mengenai bug yang ditemukan.
 
 ### Langkah untuk Mereproduksi
-1. Buka aplikasi BAS
-2. Masuk ke menu '...'
-3. Klik tombol '...'
-4. Lihat error yang terjadi
+1. Buka modul / endpoint '...'
+2. Lakukan aksi '...'
+3. Lihat error yang muncul
 
 ### Perilaku yang Diharapkan
-Penjelasan tentang apa yang seharusnya terjadi saat langkah di atas dijalankan.
+Penjelasan perilaku yang seharusnya terjadi.
 
-### Tangkapan Layar (Screenshot / Video)
-Jika relevan, tambahkan tangkapan layar untuk membantu menjelaskan masalah.
+### Lingkungan
+- **Komponen:** [Flutter Android / Flutter iOS / Flutter Web / api-bas Go / Database]
+- **Perangkat / OS:** [misal: Android 14, iOS 18, Chrome, Linux]
+- **Versi Aplikasi / Commit:** [misal: v0.1.0]
 
-### Lingkungan Perangkat
-- **Perangkat / Merk HP:** [misal: Xiaomi Redmi Note 12, Samsung A54, Google Pixel 7]
-- **Versi Android:** [misal: Android 13 / 14]
-- **Versi Aplikasi BAS:** [misal: v1.0.0]
-
-### Log Tambahan
+### Log / Screenshot
 ```text
-Tempelkan error log di sini jika ada.
+Tempelkan log error di sini jika ada.
 ```
