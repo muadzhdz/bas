@@ -32,6 +32,10 @@
             dart
             jdk17
             androidSdk
+            cmake
+            ninja
+            pkg-config
+            gtk3
           ];
 
           shellHook = ''
