@@ -1,0 +1,8 @@
+.env
+.env.*
+compose.yml
+Makefile
+*.md
+*_test.go
+api-bas
+bin/
