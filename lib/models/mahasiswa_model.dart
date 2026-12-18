@@ -89,7 +89,20 @@ class MahasiswaModel {
 
   bool get isAktif => status.trim() == '1';
 
-  String get statusMahasiswaLabel => isAktif ? 'Aktif' : 'Nonaktif';
+  String get statusMahasiswaLabel {
+    switch (status.trim()) {
+      case '1':
+        return 'Aktif';
+      case '2':
+        return 'Cuti';
+      case '3':
+        return 'Drop Out';
+      case '4':
+        return 'Lulus';
+      default:
+        return 'Nonaktif';
+    }
+  }
 
   String get ttlFormatted {
     final tgl = tglLahir.trim();

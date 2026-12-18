@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/api_config.dart';
 import '../models/mahasiswa_model.dart';
 
 class MahasiswaApi {
-  static const String baseUrl =
-      'https://6aed363dfc3b911e6fd60ab2.mockapi.io/mahasiswa';
+  static const String baseUrl = ApiConfig.mahasiswaEndpoint;
 
   final http.Client _client;
 
@@ -19,12 +19,21 @@ class MahasiswaApi {
     try {
       final response = await _client
           .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 15));
+          .timeout(ApiConfig.defaultTimeout);
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
         if (data is List && data.isNotEmpty) {
-          return MahasiswaModel.fromJson(data.first as Map<String, dynamic>);
+          final parsed = data
+              .whereType<Map<String, dynamic>>()
+              .map(MahasiswaModel.fromJson)
+              .toList();
+          if (parsed.isEmpty) return null;
+          if (cleanNpm.isEmpty) return parsed.first;
+          for (final item in parsed) {
+            if (item.npm.trim() == cleanNpm) return item;
+          }
+          return null;
         }
       }
       return null;

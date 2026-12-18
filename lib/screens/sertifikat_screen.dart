@@ -104,7 +104,7 @@ class _SertifikatScreenState extends State<SertifikatScreen> {
         ),
       ),
     );
-    if (created == true) {
+    if (created == true && mounted) {
       _loadData();
     }
   }

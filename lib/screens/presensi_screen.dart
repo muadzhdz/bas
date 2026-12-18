@@ -102,17 +102,38 @@ class _PresensiScreenState extends State<PresensiScreen> {
         bhadirCheck: '1',
       );
 
-      await _kehadiranApi.submitKehadiran(record);
+      try {
+        final submitted = await _kehadiranApi.submitKehadiran(record);
+        if (!mounted) return;
 
-      if (mounted) {
-        await SweetAlert.success(
-          context: context,
-          title: 'Presensi Tercatat',
-          message:
-              '$displayName ($displayNpm)\nMatkul ${record.kodeMatkul} • Jam $jam',
-          autoCloseDuration: const Duration(milliseconds: 2200),
-        );
-        _loadKehadiran();
+        if (submitted) {
+          await SweetAlert.success(
+            context: context,
+            title: 'Presensi Tercatat',
+            message:
+                '$displayName ($displayNpm)\nMatkul ${record.kodeMatkul} • Jam $jam',
+            autoCloseDuration: const Duration(milliseconds: 2200),
+          );
+          if (!mounted) return;
+          _loadKehadiran();
+        } else {
+          await SweetAlert.error(
+            context: context,
+            title: 'Presensi Gagal',
+            message: 'Gagal mengirim data presensi ke server. Coba lagi.',
+            buttonText: 'Tutup',
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          await SweetAlert.error(
+            context: context,
+            title: 'Presensi Gagal',
+            message: 'Terjadi kesalahan jaringan saat mencatat presensi.',
+            buttonText: 'Tutup',
+          );
+        }
+      } finally {
         if (mounted) {
           setState(() => _isProcessing = false);
         }

@@ -16,8 +16,10 @@ class SessionService {
 
   static Future<void> saveUser(UserModel user) async {
     final prefs = await SharedPreferences.getInstance();
-    final jsonString = jsonEncode(user.toJson());
-    await prefs.setString(_userKey, jsonString);
+    final sanitized = Map<String, dynamic>.from(user.toJson())
+      ..['pass'] = ''
+      ..['pass_sha1'] = '';
+    await prefs.setString(_userKey, jsonEncode(sanitized));
   }
 
   static Future<UserModel?> getUser() async {

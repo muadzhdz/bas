@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/api_config.dart';
 import '../models/bimbingan_model.dart';
 
 class BimbinganApi {
-  static const String baseUrl =
-      'https://6adab9277512f497b30020ef.mockapi.io/bimbingan_data';
+  static const String baseUrl = ApiConfig.bimbinganEndpoint;
 
   final http.Client _client;
 
@@ -19,7 +19,7 @@ class BimbinganApi {
     try {
       final response = await _client
           .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 15));
+          .timeout(ApiConfig.defaultTimeout);
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);

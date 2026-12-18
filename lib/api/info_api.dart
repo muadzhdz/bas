@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/api_config.dart';
 import '../models/info_model.dart';
 
 class InfoApi {
-  static const String baseUrl =
-      'https://6adab9277512f497b30020ef.mockapi.io/informasi';
+  static const String baseUrl = ApiConfig.infoEndpoint;
 
   final http.Client _client;
 
@@ -16,7 +16,7 @@ class InfoApi {
     try {
       final response = await _client
           .get(Uri.parse(baseUrl))
-          .timeout(const Duration(seconds: 15));
+          .timeout(ApiConfig.defaultTimeout);
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);

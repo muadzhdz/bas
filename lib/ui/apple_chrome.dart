@@ -211,16 +211,15 @@ class AppleGlassDock extends StatelessWidget {
   });
 
   double _currentPage() {
+    if (items.isEmpty) return 0.0;
+    final maxIndex = (items.length - 1).toDouble();
     final controller = pageController;
     if (controller != null &&
         controller.hasClients &&
         controller.position.hasContentDimensions) {
-      return (controller.page ?? selectedIndex.toDouble()).clamp(
-        0.0,
-        (items.length - 1).toDouble(),
-      );
+      return (controller.page ?? selectedIndex.toDouble()).clamp(0.0, maxIndex);
     }
-    return selectedIndex.toDouble().clamp(0.0, (items.length - 1).toDouble());
+    return selectedIndex.toDouble().clamp(0.0, maxIndex);
   }
 
   Widget _buildBar(double page) {

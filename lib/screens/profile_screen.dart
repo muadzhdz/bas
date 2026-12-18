@@ -62,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         if (fresh != null) {
           await SessionService.saveMahasiswa(fresh);
+          if (!mounted) return;
           setState(() {
             _mahasiswa = fresh;
             _isLoading = false;

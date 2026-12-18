@@ -75,6 +75,7 @@ class _AppleToastPill extends StatefulWidget {
 class _AppleToastPillState extends State<_AppleToastPill>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  final Key _dismissKey = UniqueKey();
 
   @override
   void initState() {
@@ -122,9 +123,7 @@ class _AppleToastPillState extends State<_AppleToastPill>
       child: Material(
         color: Colors.transparent,
         child: Dismissible(
-          key: ValueKey(
-            '${widget.title}_${DateTime.now().microsecondsSinceEpoch}',
-          ),
+          key: _dismissKey,
           direction: DismissDirection.down,
           onDismissed: (_) => widget.onDismiss(),
           child: FadeTransition(
