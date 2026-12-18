@@ -88,4 +88,4 @@ curl http://localhost:8085/health
 - [Progress & Migration Matrix](STATUS.md)
 - [System Architecture & API Contract](ARCHITECTURE.md)
 - [UI Design System](DESIGN.md)
-- [Swagger API Verification Proof (17 Tables / 88 Screenshots)](docs/SWAGGER_PROOF.md)
+- [Swagger UI Overview (`GET /docs`)](docs/assets/swagger-overview.png)
