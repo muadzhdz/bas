@@ -1,6 +1,6 @@
 # STATUS — Boash Academic System (BAS)
 
-Terakhir diperbarui: 2026-12-18 (PR #4–#9 merge: cleanup, `database/`, hardening `api-bas/`, perbaikan bug Flutter, platform/offline tests, CI fullstack)
+Terakhir diperbarui: 2026-12-18 (PR #4–#13 merge: fullstack Go+MySQL 8.4, branch `main`, README + Light/Dark diagram + 8 screenshot, App Icon resmi Universitas Boash)
 
 > Sumber kebenaran progres mingguan mata kuliah **Pemrograman Mobile**. Terhubung dengan `AGENTS.md` (aturan), `ARCHITECTURE.md` (resep tambah modul), dan `DESIGN.md` (UI).
 
@@ -9,6 +9,9 @@ Terakhir diperbarui: 2026-12-18 (PR #4–#9 merge: cleanup, `database/`, hardeni
 - Menjaga kualitas kode Flutter + Go selalu hijau di CI (`verify-flutter` & `verify-api`).
 
 ## Sudah Selesai (Riwayat PR)
+- **PR #13 (`feat/app-icon`)**: Memasang App Launcher Icon resmi Universitas Boash (Konsep A — Official Crest on White) untuk Android Adaptive Icon (`mipmap-anydpi-v26` + `mipmap-*`), iOS `AppIcon.appiconset`, dan Web favicon/PWA icons.
+- **PR #12 (`docs/readme-ui`)**: Memperbarui `README.md` bergaya minimalis dengan diagram arsitektur Light & Dark mode (`docs/assets/architecture.png` & `architecture-dark.png`) serta 8 screenshot aplikasi asli (`docs/assets/screenshots/`).
+- **PR #11 (`chore/linux-flake`)**: Menambahkan dependensi build Linux desktop (`cmake`, `ninja`, `pkg-config`, `gtk3`) di `flake.nix` dan memfokuskan CI ke branch default `main` (rename dari `master`).
 - **PR #9 (`ci/fullstack`)**: Menambahkan job `verify-api` (`gofmt`, `go vet`, `go test -race`) di GitHub Actions `build.yml`, memperluas `.githooks/pre-commit` untuk Flutter + Go, dan merapikan template PR/Bug Report.
 - **PR #8 (`fix/platform-tests`)**: Mengganti App ID & Bundle ID ke `id.ac.boash.bas`, menambahkan izin cleartext/local HTTP untuk `api-bas` di Android & iOS, memperbarui metadata Web, dan mengubah seluruh unit test Flutter ke `MockClient` offline (38/38 lolos + cakupan `KrsApi`, `SettingApi`, `MatkulPaketApi`, `QrService`).
 - **PR #7 (`fix/flutter-bugs`)**: Menambahkan `lib/config/api_config.dart`, memperbaiki bug inflasi desimal 10x/100x & format negatif di `FinanceModel`/`FinanceScreen`, memperbaiki handling submit presensi, `AppleToast` key, `mounted` checks, status mahasiswa `0..4`, validasi eksak + DI `AuthApi`, dan menghapus penyimpanan `pass`/`pass_sha1` di `SessionService`.
