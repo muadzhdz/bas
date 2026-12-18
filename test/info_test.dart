@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:bas/api/info_api.dart';
 import 'package:bas/models/info_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   group('InfoModel and InfoApi Unit Tests', () {
@@ -46,24 +50,52 @@ void main() {
       expect(model.tanggalPosting, isNull);
     });
 
-    test('Live fetchInfoByProdi only returns matching prodi code', () async {
-      final api = InfoApi();
+    test('fetchInfoByProdi filters by matching prodi code offline', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {
+              'id_informasi': '1',
+              'kd_progstudi': 2,
+              'judul_informasi': 'Info TRM',
+            },
+            {
+              'id_informasi': '2',
+              'kd_progstudi': 3,
+              'judul_informasi': 'Info Lain',
+            },
+          ]),
+          200,
+        ),
+      );
+
+      final api = InfoApi(client: mockClient);
       final list = await api.fetchInfoByProdi('2');
 
-      expect(list, isA<List<InfoModel>>());
-      for (final item in list) {
-        expect(item.kodeProdi, equals(2));
-      }
+      expect(list.length, 1);
+      expect(list.first.kodeProdi, equals(2));
+      expect(list.first.judul, equals('Info TRM'));
     });
 
-    test('Live fetchInfo from MockAPI returns list of info', () async {
-      final api = InfoApi();
+    test('fetchInfo returns all items offline', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {
+              'id_informasi': '1',
+              'kd_progstudi': 2,
+              'judul_informasi': 'Info A',
+            },
+          ]),
+          200,
+        ),
+      );
+
+      final api = InfoApi(client: mockClient);
       final list = await api.fetchInfo();
 
-      expect(list, isA<List<InfoModel>>());
-      if (list.isNotEmpty) {
-        expect(list.first.judul.isNotEmpty, isTrue);
-      }
+      expect(list.length, 1);
+      expect(list.first.judul, equals('Info A'));
     });
   });
 }

@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:bas/api/kehadiran_api.dart';
 import 'package:bas/models/kehadiran_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   group('KehadiranModel and KehadiranApi Unit Tests', () {
@@ -33,14 +37,26 @@ void main() {
       expect(jsonOut['userid'], equals('12523030'));
     });
 
-    test('Live fetchKehadiranByUserId from MockAPI returns records', () async {
-      final api = KehadiranApi();
+    test('fetchKehadiranByUserId returns parsed records offline', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {
+              'id': 1,
+              'userid': '12523030',
+              'kd_matkul': 'GC327',
+              'keterangan': '1',
+            },
+          ]),
+          200,
+        ),
+      );
+
+      final api = KehadiranApi(client: mockClient);
       final list = await api.fetchKehadiranByUserId('12523030');
 
-      expect(list, isA<List<KehadiranModel>>());
-      if (list.isNotEmpty) {
-        expect(list.first.kodeMatkul.isNotEmpty, isTrue);
-      }
+      expect(list.length, 1);
+      expect(list.first.kodeMatkul, equals('GC327'));
     });
   });
 }

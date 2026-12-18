@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:bas/api/sertifikat_api.dart';
 import 'package:bas/models/sertifikat_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   group('SertifikatModel and SertifikatApi Unit Tests', () {
@@ -72,17 +76,32 @@ void main() {
       },
     );
 
-    test(
-      'Live fetchSertifikatByNpm from MockAPI returns certificates',
-      () async {
-        final api = SertifikatApi();
-        final list = await api.fetchSertifikatByNpm('12523030');
+    test('fetchSertifikatByNpm filters and sorts offline', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {
+              'id_sertifikat': '1',
+              'npm': '12523030',
+              'nama_sertifikat': 'Sertifikat Lama',
+              'tanggal_upload': 1700000000,
+            },
+            {
+              'id_sertifikat': '2',
+              'npm': '12523030',
+              'nama_sertifikat': 'Sertifikat Baru',
+              'tanggal_upload': 1730000000,
+            },
+          ]),
+          200,
+        ),
+      );
 
-        expect(list, isA<List<SertifikatModel>>());
-        if (list.isNotEmpty) {
-          expect(list.first.nama.isNotEmpty, isTrue);
-        }
-      },
-    );
+      final api = SertifikatApi(client: mockClient);
+      final list = await api.fetchSertifikatByNpm('12523030');
+
+      expect(list.length, 2);
+      expect(list.first.nama, equals('Sertifikat Baru'));
+    });
   });
 }

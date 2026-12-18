@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:bas/api/finance_api.dart';
 import 'package:bas/models/finance_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   group('FinanceModel and FinanceApi Unit Tests', () {
@@ -45,15 +49,57 @@ void main() {
       );
     });
 
-    test('Live fetchPaymentsByNpm from MockAPI returns transactions', () async {
-      final api = FinanceApi();
+    test('FinanceModel handles decimal npayment and negative amounts', () {
+      final decimalModel = FinanceModel.fromJson({
+        'nid': 1,
+        'npm': '12523030',
+        'npayment': '300000.0',
+      });
+      expect(decimalModel.nominal, equals(300000));
+      expect(decimalModel.formattedNominal, equals('Rp 300.000'));
+
+      final negativeModel = FinanceModel.fromJson({
+        'nid': 2,
+        'npm': '12523030',
+        'npayment': -100000,
+      });
+      expect(negativeModel.nominal, equals(-100000));
+      expect(negativeModel.formattedNominal, equals('-Rp 100.000'));
+    });
+
+    test('fetchPaymentsByNpm filters deleted and unmatched NPMs', () async {
+      final mockClient = MockClient(
+        (_) async => http.Response(
+          json.encode([
+            {
+              'nid': 1,
+              'npm': '12523030',
+              'npayment': '300000.0',
+              'bdeleted': '0',
+            },
+            {
+              'nid': 2,
+              'npm': '12523030',
+              'npayment': '100000',
+              'bdeleted': '1',
+            },
+            {
+              'nid': 3,
+              'npm': '99999999',
+              'npayment': '200000',
+              'bdeleted': '0',
+            },
+          ]),
+          200,
+        ),
+      );
+
+      final api = FinanceApi(client: mockClient);
       final list = await api.fetchPaymentsByNpm('12523030');
 
-      expect(list, isA<List<FinanceModel>>());
-      if (list.isNotEmpty) {
-        expect(list.first.nominal > 0, isTrue);
-        expect(list.first.formattedNominal.startsWith('Rp '), isTrue);
-      }
+      expect(list.length, 1);
+      expect(list.first.nominal, 300000);
+      expect(list.first.formattedNominal, 'Rp 300.000');
     });
   });
 }
