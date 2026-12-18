@@ -9,6 +9,7 @@ Terakhir diperbarui: 2026-12-18 (PR #4–#17 merge & Release `v0.2.0`: fullstack
 - Menjaga kualitas kode Flutter + Go selalu hijau di CI (`verify-flutter` & `verify-api`).
 
 ## Sudah Selesai (Riwayat PR)
+- **PR #18 (`chore/prune-swagger-shots`)**: Menghapus 88 screenshot mentah Swagger (47 MB) dan `docs/SWAGGER_PROOF.md` dari repo (bukti lengkap sudah terkompilasi ke PDF `3.3 MB`), menyisakan 1 gambar ringkas `docs/assets/swagger-overview.png`.
 - **PR #17 (`chore/release-v0.2.0`)**: Bump versi `pubspec.yaml` ke `0.2.0+3`, tambah info Swagger UI & `make smoke` di `README.md`, bersihkan 3 branch lama, dan persiapan rilis `v0.2.0`.
 - **PR #16 (`docs/swagger-proof`)**: Menambahkan 88 screenshot bukti eksekusi live Swagger UI untuk seluruh 17 tabel (`docs/assets/swagger/`) dan galeri terstruktur `docs/SWAGGER_PROOF.md`.
 - **PR #15 (`feat/api-docs`)**: Menambahkan dokumentasi interaktif Swagger UI (`GET /docs`), spesifikasi OpenAPI 3.0.3 (`GET /openapi.json`), dan live smoke test `make smoke` (`api-bas/scripts/smoke_test.py`) untuk seluruh 17 tabel.
