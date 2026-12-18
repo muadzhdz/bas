@@ -11,8 +11,8 @@ on:
       - main
 
 jobs:
-  verify:
-    name: Lint, Test & Build Check
+  verify-flutter:
+    name: Flutter Lint, Test & Build
     runs-on: ubuntu-latest
 
     steps:
@@ -35,7 +35,7 @@ jobs:
         run: flutter pub get
 
       - name: Verify Code Formatting
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze Project
         run: flutter analyze --no-fatal-infos
@@ -45,3 +45,35 @@ jobs:
 
       - name: Build Debug APK (Smoke Test)
         run: flutter build apk --debug
+
+  verify-api:
+    name: Go API Vet & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api-bas
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: api-bas/go.mod
+          cache-dependency-path: api-bas/go.sum
+
+      - name: Verify Go Formatting
+        run: |
+          UNFORMATTED=$(gofmt -l .)
+          if [ -n "$UNFORMATTED" ]; then
+            echo "Unformatted Go files:"
+            echo "$UNFORMATTED"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run Go Unit Tests
+        run: go test -race -count=1 ./...
