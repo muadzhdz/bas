@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'models/user_model.dart';
-import 'pages/auth_page.dart';
+import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
 import 'services/session_service.dart';
 import 'theme/app_theme.dart';

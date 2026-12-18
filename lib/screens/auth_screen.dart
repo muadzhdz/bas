@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../api/auth_api.dart';
 import '../api/mahasiswa_api.dart';
-import '../screens/main_shell.dart';
+import 'main_shell.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import '../ui/apple_components.dart';

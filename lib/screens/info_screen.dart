@@ -263,7 +263,7 @@ class _InfoScreenState extends State<InfoScreen> {
             ),
           ),
 
-          // Bar Read-Only ala WhatsApp Announcement Channel (diberi ruang aman FloatingPillNavBar)
+          // Bar Read-Only ala WhatsApp Announcement Channel (diberi ruang aman AppleGlassDock)
           _buildReadOnlyChannelFooter(prodiCodeDisplay),
         ],
       ),

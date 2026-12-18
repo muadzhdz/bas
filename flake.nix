@@ -1,5 +1,5 @@
 {
-  description = "Lapgen Mobile - Material Design 3 Academic Report Generator";
+  description = "Boash Academic System (BAS) - Flutter Mobile Academic Portal";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -36,7 +36,7 @@
 
           shellHook = ''
             NIX_ANDROID_SDK="${androidSdk}/libexec/android-sdk"
-            TARGET_SDK="$HOME/.cache/lapgen-android-sdk"
+            TARGET_SDK="$HOME/.cache/bas-android-sdk"
 
             mkdir -p "$TARGET_SDK"
             for item in "$NIX_ANDROID_SDK"/*; do
@@ -137,7 +137,7 @@ EOF_TOOL
             export PATH="${pkgs.jdk17}/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/22.0/bin:$PATH"
             flutter config --android-sdk "$ANDROID_HOME" 2>/dev/null || true
             export CHROME_EXECUTABLE="${pkgs.chromium}/bin/chromium"
-            echo "Lapgen Mobile Dev Environment (Nix Flake)"
+            echo "Boash Academic System (BAS) Dev Environment (Nix Flake)"
             echo "Flutter: $(flutter --version 2>/dev/null | head -n 1 || echo 'Ready')"
             echo "Android SDK: $ANDROID_HOME"
           '';
