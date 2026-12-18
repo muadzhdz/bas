@@ -70,6 +70,7 @@ cd api-bas
 cp .env.example .env
 make up
 curl http://localhost:8085/health
+# Swagger UI interaktif: http://localhost:8085/docs
 ```
 
 ## Verification
@@ -78,6 +79,7 @@ curl http://localhost:8085/health
 | --- | --- |
 | Flutter format, analyze & test | `dart format --output=none --set-exit-if-changed lib test && flutter analyze --no-fatal-infos && flutter test` |
 | Go vet & unit test | `cd api-bas && make vet && make test` |
+| Live CRUD smoke test (17 tabel) | `cd api-bas && make smoke` |
 | Reset & init ulang MySQL lokal | `cd api-bas && make clean && make up` |
 
 ## Documentation
