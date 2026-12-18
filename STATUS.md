@@ -1,6 +1,6 @@
 # STATUS — Boash Academic System (BAS)
 
-Terakhir diperbarui: 2026-12-18 (PR #4–#13 merge: fullstack Go+MySQL 8.4, branch `main`, README + Light/Dark diagram + 8 screenshot, App Icon resmi Universitas Boash)
+Terakhir diperbarui: 2026-12-18 (PR #4–#15 merge: CRUD lengkap semua 17 tabel `api-bas`, Swagger UI `/docs` + `/openapi.json`, `make smoke` 17/17 lolos)
 
 > Sumber kebenaran progres mingguan mata kuliah **Pemrograman Mobile**. Terhubung dengan `AGENTS.md` (aturan), `ARCHITECTURE.md` (resep tambah modul), dan `DESIGN.md` (UI).
 
@@ -9,6 +9,8 @@ Terakhir diperbarui: 2026-12-18 (PR #4–#13 merge: fullstack Go+MySQL 8.4, bran
 - Menjaga kualitas kode Flutter + Go selalu hijau di CI (`verify-flutter` & `verify-api`).
 
 ## Sudah Selesai (Riwayat PR)
+- **PR #15 (`feat/api-docs`)**: Menambahkan dokumentasi interaktif Swagger UI (`GET /docs`), spesifikasi OpenAPI 3.0.3 (`GET /openapi.json`), dan live smoke test `make smoke` (`api-bas/scripts/smoke_test.py`) untuk seluruh 17 tabel.
+- **PR #14 (`feat/api-crud`)**: Menambahkan endpoint CRUD lengkap (`GET`, `GET/{id}`, `POST`, `PUT/{id}`, `DELETE/{id}`) untuk seluruh 17 tabel `database/init/01_schema.sql` serta `POST /auth/login`.
 - **PR #13 (`feat/app-icon`)**: Memasang App Launcher Icon resmi Universitas Boash (Konsep A — Official Crest on White) untuk Android Adaptive Icon (`mipmap-anydpi-v26` + `mipmap-*`), iOS `AppIcon.appiconset`, dan Web favicon/PWA icons.
 - **PR #12 (`docs/readme-ui`)**: Memperbarui `README.md` bergaya minimalis dengan diagram arsitektur Light & Dark mode (`docs/assets/architecture.png` & `architecture-dark.png`) serta 8 screenshot aplikasi asli (`docs/assets/screenshots/`).
 - **PR #11 (`chore/linux-flake`)**: Menambahkan dependensi build Linux desktop (`cmake`, `ninja`, `pkg-config`, `gtk3`) di `flake.nix` dan memfokuskan CI ke branch default `main` (rename dari `master`).
@@ -24,23 +26,23 @@ Terakhir diperbarui: 2026-12-18 (PR #4–#13 merge: fullstack Go+MySQL 8.4, bran
 
 | Tabel | Di `db_bas.sql` | Endpoint `api-bas` | Terhubung Flutter | Status |
 |---|---|---|---|---|
-| `program_studi` | Ya | CRUD (`/program_studi`) | Belum | Backend siap; menunggu integrasi Flutter |
-| `user` | Ya | Belum | MockAPI (`AuthApi`) | Target migrasi ke `POST /auth/login` |
-| `mahasiswa` | Ya | Belum | MockAPI (`MahasiswaApi`) | Target migrasi |
-| `setting` | Ya | Belum | MockAPI (`SettingApi`) | Target migrasi |
-| `matkul_paket` | Ya | Belum | MockAPI (`MatkulPaketApi`) | Cek mismatch kolom `semester_now` |
-| `kontrak_mk` | Ya | Belum | MockAPI (`KrsApi`) | Cek mismatch kolom `status` |
-| `nilai` | Ya | Belum | MockAPI (`NilaiApi`) | Target migrasi |
-| `kehadiran` | Ya | Belum | MockAPI (`KehadiranApi`) | Target migrasi |
-| `bimbingan_data` | Ya | Belum | MockAPI (`BimbinganApi`) | Cek mismatch tipe `tugas_akhir` (`int` vs `String`) |
-| `fin_mhs_payment` | Ya | Belum | MockAPI (`FinanceApi`) | Target migrasi |
-| `fakultas` | Ya | Belum | Belum | Master referensi |
-| `kelas` | Ya | Belum | Belum | Master referensi |
-| `matkul` | Ya | Belum | Belum | Dibutuhkan untuk nama & SKS di KRS |
-| `dosen` | Ya | Belum | Belum | Dibutuhkan untuk nama dosen di KRS/Bimbingan |
-| `jadwal_mk` | Ya | Belum | Belum | Dibutuhkan untuk jadwal di KRS |
-| `staff` | Ya | Belum | Belum | Master referensi |
-| `tbl_kehadiran` | Ya | Belum | Belum | Tabel kehadiran sekunder |
+| `program_studi` | Ya | CRUD (`/program_studi`) | Belum | Backend siap (Swagger `/docs`) |
+| `user` | Ya | CRUD (`/user` + `POST /auth/login`) | MockAPI (`AuthApi`) | Backend siap; siap migrasi Flutter |
+| `mahasiswa` | Ya | CRUD (`/mahasiswa`) | MockAPI (`MahasiswaApi`) | Backend siap; siap migrasi Flutter |
+| `setting` | Ya | CRUD (`/setting`) | MockAPI (`SettingApi`) | Backend siap; siap migrasi Flutter |
+| `matkul_paket` | Ya | CRUD (`/matkul_paket`) | MockAPI (`MatkulPaketApi`) | Backend siap; cek kolom `semester_now` |
+| `kontrak_mk` | Ya | CRUD (`/kontrak_mk`) | MockAPI (`KrsApi`) | Backend siap; cek kolom `status` |
+| `nilai` | Ya | CRUD (`/nilai`) | MockAPI (`NilaiApi`) | Backend siap; siap migrasi Flutter |
+| `kehadiran` | Ya | CRUD (`/kehadiran`) | MockAPI (`KehadiranApi`) | Backend siap; siap migrasi Flutter |
+| `bimbingan_data` | Ya | CRUD (`/bimbingan_data`) | MockAPI (`BimbinganApi`) | Backend siap; cek tipe `tugas_akhir` (`int` vs `String`) |
+| `fin_mhs_payment` | Ya | CRUD (`/fin_mhs_payment`) | MockAPI (`FinanceApi`) | Backend siap; siap migrasi Flutter |
+| `fakultas` | Ya | CRUD (`/fakultas`) | Belum | Backend siap (Swagger `/docs`) |
+| `kelas` | Ya | CRUD (`/kelas`) | Belum | Backend siap (Swagger `/docs`) |
+| `matkul` | Ya | CRUD (`/matkul`) | Belum | Backend siap (Swagger `/docs`) |
+| `dosen` | Ya | CRUD (`/dosen`) | Belum | Backend siap (Swagger `/docs`) |
+| `jadwal_mk` | Ya | CRUD (`/jadwal_mk`) | Belum | Backend siap (Swagger `/docs`) |
+| `staff` | Ya | CRUD (`/staff`) | Belum | Backend siap (Swagger `/docs`) |
+| `tbl_kehadiran` | Ya | CRUD (`/tbl_kehadiran`) | Belum | Backend siap (Swagger `/docs`) |
 | `berita` | **Tidak** | Belum | MockAPI (`NewsApi`) | Perlu tabel migrasi tambahan / konfirmasi dosen |
 | `informasi` | **Tidak** | Belum | MockAPI (`InfoApi`) | Perlu tabel migrasi tambahan / konfirmasi dosen |
 | `sertifikat` | **Tidak** | Belum | MockAPI (`SertifikatApi`) | Perlu tabel migrasi tambahan / konfirmasi dosen |

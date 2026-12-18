@@ -120,6 +120,30 @@ func NewRouter() http.Handler {
 		})
 	})
 
+	mux.HandleFunc("/openapi.json", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{
+				"status":  false,
+				"message": "Method tidak diizinkan",
+			})
+			return
+		}
+		controllers.OpenAPISpec(w, r)
+	})
+
+	mux.HandleFunc("/docs", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{
+				"status":  false,
+				"message": "Method tidak diizinkan",
+			})
+			return
+		}
+		controllers.SwaggerUI(w, r)
+	})
+
 	mux.HandleFunc("/auth/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST")
